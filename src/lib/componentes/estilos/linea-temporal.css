@@ -18,7 +18,10 @@
 	background: var(--texto);
 }
 
+/* los años entran de a uno, el --i lo pone el componente con la posicion */
 .linea .marca {
+	animation: subir 0.35s ease both;
+	animation-delay: calc(var(--i) * 60ms);
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -37,6 +40,7 @@
 }
 
 .linea .año {
+	position: relative;
 	font-size: 1.1rem;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
@@ -65,9 +69,23 @@
 	background: var(--linea);
 }
 
+/* el tachado es una rayita que se dibuja de izquierda a derecha */
 .linea .descartado .año {
 	color: var(--gris);
-	text-decoration: line-through;
+	animation: sacudir 0.35s ease;
+}
+
+.linea .descartado .año::after {
+	content: '';
+	position: absolute;
+	left: 0.5rem;
+	right: 0.5rem;
+	top: 50%;
+	height: 2px;
+	border-radius: 2px;
+	background: var(--rojo);
+	transform-origin: left;
+	animation: tachar 0.3s ease 0.1s both;
 }
 
 .linea .correcto .palito {
@@ -78,9 +96,26 @@
 .linea .correcto .año {
 	background: var(--naranja);
 	color: #fff;
+	animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes tachar {
+	from {
+		transform: scaleX(0);
+	}
 }
 
 @media (max-width: 520px) {
+	.linea {
+		padding-bottom: 0.75rem;
+	}
+	.linea .palito {
+		height: 20px;
+	}
+	.linea .correcto .palito,
+	.linea .marca:not(:disabled):hover .palito {
+		height: 28px;
+	}
 	.linea .año {
 		font-size: 0.95rem;
 		padding: 0.35rem 0.5rem;

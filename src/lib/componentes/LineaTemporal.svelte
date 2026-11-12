@@ -8,11 +8,12 @@
 
 <div class="linea" role="group" aria-label="Elegí el año de lanzamiento">
 	<div class="eje" aria-hidden="true"></div>
-	{#each ronda.linea as año (año)}
+	{#each ronda.linea as año, i (año)}
 		{@const descartado = ronda.intentos.includes(año) && año !== ronda.juego.año}
 		{@const correcto = resuelta && año === ronda.juego.año}
 		<button
 			class="marca"
+			style="--i: {i}"
 			class:descartado
 			class:correcto
 			disabled={resuelta || descartado}

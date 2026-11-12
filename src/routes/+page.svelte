@@ -1,7 +1,7 @@
 <script>
 	import '#lib/componentes/estilos/pagina.css';
 	import { onMount } from 'svelte';
-	import { fade } from 'svelte/transition';
+	import { fade, fly, scale } from 'svelte/transition';
 	import { juego } from '#lib/juego/juego.svelte.js';
 	import Header from '#lib/componentes/Header.svelte';
 	import JuegoCard from '#lib/componentes/JuegoCard.svelte';
@@ -50,35 +50,41 @@
 		<main class="tablero">
 			<section class="centro">
 				{#key ronda.juego.id}
-					<JuegoCard juego={ronda.juego} revelado={ronda.estado !== 'jugando'} />
+					<JuegoCard
+						juego={ronda.juego}
+						revelado={ronda.estado !== 'jugando'}
+						fallos={ronda.intentos.filter((a) => a !== ronda.juego.año).length}
+					/>
 				{/key}
 
 				<div class="estado" aria-live="polite">
 					{#if ronda.estado === 'jugando'}
-						<p class="intento">Intento {ronda.intentos.length + 1} de {juego.intentosMax}</p>
-						{#if juego.costoProximaPista !== null}
-							<button class="btn-pista" onclick={() => juego.pedirPista()}>
-								Pedir pista <span>−{juego.costoProximaPista} pts</span>
-							</button>
-						{/if}
+						<div class="fila-intento">
+							<p class="intento">Intento {ronda.intentos.length + 1} de {juego.intentosMax}</p>
+							{#if juego.ultimoError !== null}
+								{#key juego.ultimoError}
+									<p class="incorrecto">✗ Incorrecto, no es {juego.ultimoError}</p>
+								{/key}
+							{/if}
+							{#if juego.costoProximaPista !== null}
+								<button class="btn-pista" onclick={() => juego.pedirPista()}>
+									Pedir pista <span>−{juego.costoProximaPista} pts</span>
+								</button>
+							{/if}
+						</div>
 						{#if juego.pistaActual}
 							{#key juego.pistaActual.texto}
-								<p class="ayuda" in:fade={{ duration: 250 }}>
+								<p class="ayuda" in:fly={{ y: 8, duration: 250 }}>
 									<span class="ayuda-titulo">{juego.pistaActual.titulo}</span>
 									{juego.pistaActual.texto}
 								</p>
 							{/key}
 						{/if}
-						{#if juego.ultimoError !== null}
-							{#key juego.ultimoError}
-								<p class="incorrecto">✗ Incorrecto, no es {juego.ultimoError}</p>
-							{/key}
-						{/if}
 					{:else}
-						<p class="veredicto" class:ok={ronda.estado === 'acertado'}>
+						<p class="veredicto" class:ok={ronda.estado === 'acertado'} in:scale={{ start: 0.7, duration: 300 }}>
 							{ronda.estado === 'acertado' ? `¡Correcto! +${ronda.puntos} pts` : `Era ${ronda.juego.año}`}
 						</p>
-						<button class="btn-primario" onclick={() => juego.siguiente()}>
+						<button class="btn-primario" in:fade={{ delay: 150, duration: 200 }} onclick={() => juego.siguiente()}>
 							{esUltima ? 'Ver resultados' : 'Siguiente juego →'}
 						</button>
 					{/if}
@@ -90,7 +96,10 @@
 			</aside>
 		</main>
 
-		<LineaTemporal {ronda} onElegir={(año) => juego.elegir(año)} />
+		<!-- key para que los años vuelvan a entrar animados con cada juego -->
+		{#key ronda.juego.id}
+			<LineaTemporal {ronda} onElegir={(año) => juego.elegir(año)} />
+		{/key}
 	{/if}
 </div>
 

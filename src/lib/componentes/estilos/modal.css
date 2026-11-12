@@ -28,3 +28,28 @@
 	margin: 0;
 	font-size: 1.2rem;
 }
+
+/* entra subiendo un poquito */
+.modal[open] {
+	animation: abrir 0.25s ease;
+}
+
+.modal[open]::backdrop {
+	animation: aparecer 0.25s ease;
+}
+
+@keyframes abrir {
+	from {
+		opacity: 0;
+		transform: translateY(16px) scale(0.97);
+	}
+}
+
+@media (max-width: 520px) {
+	.modal .contenido {
+		padding: 1.25rem 1rem;
+	}
+	.modal .encabezado h2 {
+		font-size: 1.1rem;
+	}
+}

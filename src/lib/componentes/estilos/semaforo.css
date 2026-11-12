@@ -23,13 +23,22 @@
 	animation: latido 1.6s ease-in-out infinite;
 }
 
+/* la animacion arranca sola cuando se agrega la clase, o sea cuando termina la ronda */
 .semaforo .luz.acertado {
 	background: var(--naranja);
 	box-shadow: 0 0 14px rgba(255, 107, 0, 0.45);
+	animation: encender 0.5s ease;
 }
 
 .semaforo .luz.fallado {
 	background: var(--rojo);
+	animation: encender 0.5s ease;
+}
+
+@keyframes encender {
+	40% {
+		transform: scale(1.25);
+	}
 }
 
 @keyframes latido {
@@ -50,11 +59,5 @@
 	}
 	.semaforo .luz.actual.jugando {
 		box-shadow: inset 0 0 0 2.5px var(--naranja);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.semaforo .luz {
-		animation: none !important;
 	}
 }

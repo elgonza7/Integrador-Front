@@ -1,6 +1,7 @@
 .app {
 	max-width: 1080px;
 	min-height: 100vh;
+	min-height: 100dvh;
 	margin: 0 auto;
 	padding: 0 1.5rem;
 	display: flex;
@@ -13,7 +14,7 @@
 	grid-template-columns: minmax(0, 1fr) auto;
 	align-items: center;
 	gap: 2rem;
-	padding: 0.5rem 0 2.5rem;
+	padding: 0.25rem 0 1rem;
 }
 
 .tablero .centro {
@@ -24,13 +25,29 @@
 	padding-left: 76px;
 }
 
+/* alto fijo: la pista y el error aparecen adentro de este lugar sin empujar la linea temporal */
 .tablero .estado {
-	min-height: 5.5rem;
+	height: 9rem;
+	width: 100%;
+	max-width: 560px;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 0.6rem;
+	gap: 0.5rem;
 	text-align: center;
+}
+
+.tablero .estado > * {
+	flex-shrink: 0;
+}
+
+.tablero .fila-intento {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem 0.75rem;
+	min-height: 2.1rem;
 }
 
 .tablero .intento {
@@ -60,8 +77,8 @@
 }
 
 .tablero .ayuda {
-	margin: 0.2rem 0 0;
-	max-width: 440px;
+	margin: 0;
+	max-width: 100%;
 	padding: 0.7rem 1rem;
 	border-radius: 12px;
 	background: var(--naranja-claro);
@@ -82,24 +99,13 @@
 
 .tablero .incorrecto {
 	margin: 0;
-	padding: 0.35rem 0.9rem;
+	padding: 0.3rem 0.8rem;
 	border-radius: 999px;
 	background: var(--rojo-claro);
 	color: var(--rojo);
 	font-size: 0.9rem;
 	font-weight: 700;
 	animation: sacudir 0.35s ease;
-}
-
-@keyframes sacudir {
-	20%,
-	60% {
-		transform: translateX(-5px);
-	}
-	40%,
-	80% {
-		transform: translateX(5px);
-	}
 }
 
 .tablero .veredicto {
@@ -144,8 +150,8 @@
 
 	.tablero {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 1rem;
-		padding-bottom: 1.5rem;
+		gap: 0.6rem;
+		padding-bottom: 0.5rem;
 	}
 
 	.tablero .centro {
@@ -155,5 +161,24 @@
 	.tablero .lateral {
 		order: -1;
 		justify-self: center;
+	}
+
+	/* en el celu si la pista es muy larga dejo que crezca, no hay lugar para todo */
+	.tablero .estado {
+		height: auto;
+		min-height: 12rem;
+	}
+
+	.tablero .fila-intento {
+		gap: 0.4rem 0.5rem;
+	}
+
+	.tablero .incorrecto,
+	.tablero .btn-pista {
+		font-size: 0.8rem;
+	}
+
+	.tablero .ayuda {
+		font-size: 0.85rem;
 	}
 }

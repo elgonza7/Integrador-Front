@@ -33,8 +33,8 @@
 	<p class="resumen">Acertaste {aciertos} de {sesion.rondas.length} juegos</p>
 
 	<ul class="lista lista-filas">
-		{#each sesion.rondas as ronda (ronda.juego.id)}
-			<li>
+		{#each sesion.rondas as ronda, i (ronda.juego.id)}
+			<li style="--i: {i}">
 				<Portada juego={ronda.juego} mini />
 				<span class="nombre">{ronda.juego.nombre}</span>
 				<span class="año">{ronda.juego.año}</span>

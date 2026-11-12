@@ -37,9 +37,3 @@
 .portada.mini img {
 	animation: none;
 }
-
-@keyframes aparecer {
-	from {
-		opacity: 0;
-	}
-}

@@ -43,9 +43,41 @@
 	white-space: nowrap;
 }
 
+/* al cambiar de tema el icono entra girando */
+.cabecera .girar {
+	display: grid;
+	animation: entrar-girando 0.4s ease;
+}
+
+.cabecera .engranaje svg {
+	transition: transform 0.4s ease;
+}
+
+.cabecera .engranaje:hover svg {
+	transform: rotate(45deg);
+}
+
+.cabecera .ranking {
+	display: flex;
+	align-items: center;
+}
+
+/* en compu se ve el texto y en el celu el trofeo */
+.cabecera .ranking svg {
+	display: none;
+}
+
+@keyframes entrar-girando {
+	from {
+		transform: rotate(-90deg) scale(0.5);
+		opacity: 0;
+	}
+}
+
 @media (max-width: 520px) {
 	.cabecera {
 		gap: 0.5rem;
+		padding: 0.75rem 0;
 	}
 	.cabecera .acciones {
 		gap: 0.2rem;
@@ -56,7 +88,20 @@
 	.cabecera .badge {
 		display: none;
 	}
-	.cabecera .btn-texto {
-		font-size: 0.75rem;
+	.cabecera .ranking {
+		width: 40px;
+		height: 40px;
+		justify-content: center;
+		padding: 0;
+	}
+	.cabecera .ranking svg {
+		display: block;
+	}
+	.cabecera .ranking .texto {
+		display: none;
+	}
+	.cabecera .puntos {
+		font-size: 0.9rem;
+		padding: 0 0.2rem;
 	}
 }

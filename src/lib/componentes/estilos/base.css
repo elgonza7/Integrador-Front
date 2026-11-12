@@ -39,9 +39,15 @@
 	box-sizing: border-box;
 }
 
+/* deja siempre el lugar de la barra de scroll, asi la pagina no salta de costado cuando aparece */
+html {
+	scrollbar-gutter: stable;
+}
+
 html,
 body {
 	margin: 0;
+	overflow-x: clip;
 	background: var(--fondo);
 	color: var(--texto);
 	transition: background 0.2s, color 0.2s;
@@ -62,6 +68,50 @@ button:disabled {
 :focus-visible {
 	outline: 3px solid var(--naranja);
 	outline-offset: 2px;
+}
+
+/* animaciones compartidas
+   pop: aparece chiquito y rebota | aparecer: fade | subir: entra desde abajo | sacudir: tiembla de costado */
+@keyframes pop {
+	from {
+		transform: scale(0.3);
+		opacity: 0;
+	}
+}
+
+@keyframes aparecer {
+	from {
+		opacity: 0;
+	}
+}
+
+@keyframes subir {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+}
+
+@keyframes sacudir {
+	20%,
+	60% {
+		transform: translateX(-5px);
+	}
+	40%,
+	80% {
+		transform: translateX(5px);
+	}
+}
+
+/* si la persona tiene las animaciones desactivadas en el sistema, las apago todas */
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
 }
 
 .sr-only {

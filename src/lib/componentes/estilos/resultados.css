@@ -52,11 +52,6 @@
 	animation-delay: calc(0.2s + var(--i) * 80ms);
 }
 
-.resultados .año {
-	color: var(--gris);
-	font-variant-numeric: tabular-nums;
-}
-
 .resultados form {
 	width: 100%;
 	text-align: left;
@@ -75,26 +70,13 @@
 	margin-top: 0.4rem;
 }
 
-.resultados input {
+.resultados .input {
 	flex: 1;
 	min-width: 0;
-	font: inherit;
-	padding: 0.65rem 1rem;
-	border: 1.5px solid var(--linea);
-	border-radius: 999px;
-	background: var(--superficie);
-	color: var(--texto);
-	outline: none;
 }
 
-.resultados input:focus {
-	border-color: var(--naranja);
-}
-
-.resultados .error {
-	margin: 0.5rem 0 0;
-	font-size: 0.85rem;
-	color: var(--rojo);
+.resultados .error-form {
+	margin-top: 0.5rem;
 }
 
 .resultados .guardado {

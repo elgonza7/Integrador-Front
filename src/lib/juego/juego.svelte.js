@@ -62,7 +62,7 @@ const NIVELES_PISTA = [
 
 /** @param {Sesion} sesion */
 function usaRespaldo(sesion) {
-	return sesion.rondas.some((r) => !r.juego.imagen);
+	return sesion.rondas.some((r) => String(r.juego.id).startsWith('local-'));
 }
 
 class EstadoJuego {

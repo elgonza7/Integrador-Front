@@ -31,12 +31,15 @@
 	padding: 0;
 }
 
+/* la rayita crece con scaleY y no con height: asi se estira sin ocupar mas lugar
+   y no empuja la pagina (antes aparecia el scroll al terminar la ronda) */
 .linea .palito {
 	width: 3px;
 	height: 28px;
 	border-radius: 0 0 2px 2px;
 	background: var(--texto);
-	transition: height 0.15s, background 0.15s;
+	transform-origin: top;
+	transition: transform 0.15s, background 0.15s;
 }
 
 .linea .año {
@@ -51,7 +54,7 @@
 
 .linea .marca:not(:disabled):hover .palito,
 .linea .marca:not(:disabled):focus-visible .palito {
-	height: 38px;
+	transform: scaleY(1.35);
 	background: var(--naranja);
 }
 
@@ -89,7 +92,7 @@
 }
 
 .linea .correcto .palito {
-	height: 40px;
+	transform: scaleY(1.45);
 	background: var(--naranja);
 }
 
@@ -111,10 +114,6 @@
 	}
 	.linea .palito {
 		height: 20px;
-	}
-	.linea .correcto .palito,
-	.linea .marca:not(:disabled):hover .palito {
-		height: 28px;
 	}
 	.linea .año {
 		font-size: 0.95rem;

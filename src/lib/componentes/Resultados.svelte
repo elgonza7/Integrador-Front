@@ -56,13 +56,13 @@
 		<form onsubmit={enviar}>
 			<label for="nombre">Tu nombre para el ranking</label>
 			<div class="fila">
-				<input id="nombre" bind:value={nombre} maxlength="20" placeholder="Ej: Gokin" required autocomplete="nickname" />
+				<input class="input" id="nombre" bind:value={nombre} maxlength="20" placeholder="Ej: Gokin" required autocomplete="nickname" />
 				<button class="btn-secundario" type="submit" disabled={estadoGuardado === 'guardando'}>
 					{estadoGuardado === 'guardando' ? 'Guardando…' : 'Guardar'}
 				</button>
 			</div>
 			{#if estadoGuardado === 'error'}
-				<p class="error">No se pudo guardar. Revisá tu conexión y probá de nuevo.</p>
+				<p class="error-form">No se pudo guardar. Revisá tu conexión y probá de nuevo.</p>
 			{/if}
 		</form>
 	{/if}

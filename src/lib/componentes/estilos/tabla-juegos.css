@@ -1,0 +1,15 @@
+.tabla-juegos li {
+	grid-template-columns: 36px minmax(0, 1fr) auto auto;
+	padding: 0.55rem 0;
+	animation: subir 0.3s ease both;
+	animation-delay: calc(min(var(--i), 10) * 40ms);
+}
+
+.tabla-juegos .botones {
+	display: flex;
+}
+
+.tabla-juegos .borrar:hover {
+	color: var(--rojo);
+	background: var(--rojo-claro);
+}

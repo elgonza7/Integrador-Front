@@ -21,6 +21,7 @@ Juego de trivia hecho con **Svelte 5 + SvelteKit**: aparece la tapa y el título
 |---|---|---|
 | Juegos, años y tapas | API de [IGDB](https://api-docs.igdb.com/) (vía un endpoint propio en el servidor) | `localStorage`, en caché por 24 h |
 | Nombre del jugador y puntaje | Formulario al terminar la partida | [Cloud Firestore](https://firebase.google.com/docs/firestore) (Leaderboard online) |
+| Juegos propios (nombre, año y portada) | Panel de admin en `/admin` | Cloud Firestore, la portada en base64 dentro del documento |
 | Partida en curso y configuración | El propio juego | `localStorage`: si recargás la página, seguís donde estabas |
 
 Si IGDB no responde o no hay credenciales, el juego sigue funcionando con una lista de juegos de respaldo (`src/lib/datos/games.js`).
@@ -30,7 +31,8 @@ Si IGDB no responde o no hay credenciales, el juego sigue funcionando con una li
 - [Svelte 5](https://svelte.dev/) (runes) y [SvelteKit 3](https://svelte.dev/docs/kit)
 - [Vite](https://vite.dev/)
 - [IGDB API v4](https://api-docs.igdb.com/) con autenticación de Twitch
-- [Firebase / Cloud Firestore](https://firebase.google.com/docs/firestore) para el leaderboard
+- [Firebase / Cloud Firestore](https://firebase.google.com/docs/firestore) para el leaderboard y los juegos propios
+- [Firebase Authentication](https://firebase.google.com/docs/auth) para el login del admin
 - CSS propio, sin frameworks (`src/lib/componentes/estilos/`)
 
 ## Instalación
@@ -74,24 +76,30 @@ src/
 ├── routes/
 │   ├── +layout.svelte          # estilos globales, fuente y favicon
 │   ├── +page.svelte            # pantalla principal del juego
+│   ├── admin/+page.svelte      # panel de admin: login + CRUD de juegos
 │   └── api/juegos/+server.js   # endpoint que consulta IGDB
 └── lib/
     ├── juego/
     │   ├── juego.svelte.js     # estado y reglas del juego
     │   └── constants.js        # rango de años, intentos, puntos, costo de pistas
     ├── servicios/
-    │   ├── api.js              # pide los juegos al endpoint (con caché y respaldo)
-    │   └── ranking.js          # leaderboard en Firestore (guardar y leer)
+    │   ├── firebase.js         # conexión a Firebase (la usan todos los servicios)
+    │   ├── api.js              # junta los juegos de IGDB (con caché y respaldo) y los del admin
+    │   ├── ranking.js          # leaderboard en Firestore (guardar y leer)
+    │   ├── auth.js             # login y logout del admin
+    │   └── juegosAdmin.js      # CRUD de la colección juegos
     ├── datos/
     │   ├── games.js            # juegos de respaldo
     │   └── ayudas.js           # pistas por año
     ├── utilidades/
     │   ├── storage.js          # lectura/escritura segura de localStorage
-    │   └── tema.svelte.js      # modo claro / oscuro
+    │   ├── tema.svelte.js      # modo claro / oscuro
+    │   └── imagen.js           # achica la portada y la pasa a base64
     ├── server/igdb.js          # token de Twitch + consulta a IGDB (solo servidor)
     └── componentes/
         ├── *.svelte            # Header, JuegoCard, LineaTemporal, Semaforo, Modal...
         ├── base/               # Portada, FilaRanking, Switch (los usan varios componentes)
+        ├── admin/              # LoginAdmin, FormJuego, TablaJuegos
         └── estilos/            # un .css por componente + base, botones y comunes
 ```
 
@@ -100,6 +108,19 @@ src/
 Hay dos colecciones, `ranking_normal` y `ranking_hardcore`. Cada documento tiene solo `nombre` y `puntos`, y el id sale del nombre, así cada jugador aparece una vez. Tu posición se calcula contando cuántos tienen más puntos que vos.
 
 Las reglas de seguridad están en [`firestore.rules`](firestore.rules): cualquiera puede leer, y para escribir el nombre tiene que tener entre 1 y 20 caracteres, los puntos tienen que estar dentro del máximo del modo, y solo se puede reemplazar un puntaje por uno mejor.
+
+## Panel de admin
+
+En `/admin` (también hay un link en Configuración) el admin entra con email y contraseña de Firebase Authentication y puede **agregar, editar, buscar y borrar juegos**. Esos juegos se suman a los de IGDB en el juego; si uno está en los dos, queda el del admin.
+
+La portada no se sube a Storage: el navegador la recorta a 420×560 con un `<canvas>`, la pasa a WebP y la guarda como texto base64 adentro del documento de Firestore (pesa unos 30–60 KB, el límite de un documento es 1 MB).
+
+Para usarlo en otro proyecto de Firebase:
+1. **Authentication → Método de acceso** → habilitar *Correo electrónico/contraseña*.
+2. **Authentication → Usuarios → Agregar usuario** y copiar su UID.
+3. Poner ese UID en `ADMIN_UID` (`src/lib/servicios/auth.js`) y en `esAdmin()` de `firestore.rules`, y publicar las reglas.
+
+Las reglas dejan leer `juegos` a cualquiera (el juego los necesita) pero escribir y borrar solo a ese usuario, y validan que el nombre tenga 1 a 80 caracteres, el año esté entre 2000 y 2026 y la imagen sea base64 de menos de 300 KB.
 
 ## Por qué hay un endpoint en el servidor
 

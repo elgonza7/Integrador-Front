@@ -18,7 +18,7 @@
 
 <figure class="juego-card" in:fade={{ duration: 250 }}>
 	<figcaption class="titulo" title={juego.nombre}>{juego.nombre}</figcaption>
-	<div class="marco" class:temblando onanimationend={() => (temblando = false)}>
+	<div class="marco" class:temblando onanimationend={(e) => e.target === e.currentTarget && (temblando = false)}>
 		<Portada {juego}>
 			{#if revelado}
 				<span class="año">{juego.año}</span>

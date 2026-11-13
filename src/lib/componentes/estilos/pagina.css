@@ -8,16 +8,31 @@
 	flex-direction: column;
 }
 
+/* mientras se juega la pantalla mide justo el alto de la ventana.
+   header, pista y linea ocupan lo que necesitan y la tarjeta se queda con lo que sobra,
+   asi nunca aparece el scroll, sea larga o corta la pista o el titulo */
+.app.jugando {
+	height: 100vh;
+	height: 100dvh;
+	overflow: clip;
+}
+
 .tablero {
-	flex: 1;
+	flex: 1 1 0;
+	min-height: 0;
 	display: grid;
 	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: center;
+	grid-template-rows: minmax(0, 1fr);
 	gap: 2rem;
 	padding: 0.25rem 0 1rem;
 }
 
+.tablero .lateral {
+	align-self: center;
+}
+
 .tablero .centro {
+	min-height: 0;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -25,9 +40,10 @@
 	padding-left: 76px;
 }
 
-/* alto fijo: la pista y el error aparecen adentro de este lugar sin empujar la linea temporal */
+/* lugar reservado para la pista y el error, si no alcanza crece y la tarjeta se achica */
 .tablero .estado {
-	height: 9rem;
+	flex: none;
+	min-height: 6.5rem;
 	width: 100%;
 	max-width: 560px;
 	display: flex;
@@ -119,30 +135,6 @@
 	color: var(--naranja);
 }
 
-.cargando {
-	flex: 1;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 0.75rem;
-	color: var(--gris);
-}
-
-.cargando .spinner {
-	width: 22px;
-	height: 22px;
-	border-radius: 50%;
-	border: 3px solid var(--naranja-claro);
-	border-top-color: var(--naranja);
-	animation: girar 0.8s linear infinite;
-}
-
-@keyframes girar {
-	to {
-		transform: rotate(360deg);
-	}
-}
-
 @media (max-width: 720px) {
 	.app {
 		padding: 0 1rem;
@@ -150,6 +142,7 @@
 
 	.tablero {
 		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto minmax(0, 1fr);
 		gap: 0.6rem;
 		padding-bottom: 0.5rem;
 	}
@@ -163,10 +156,8 @@
 		justify-self: center;
 	}
 
-	/* en el celu si la pista es muy larga dejo que crezca, no hay lugar para todo */
 	.tablero .estado {
-		height: auto;
-		min-height: 12rem;
+		min-height: 8rem;
 	}
 
 	.tablero .fila-intento {

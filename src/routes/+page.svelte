@@ -25,7 +25,7 @@
 	);
 </script>
 
-<div class="app">
+<div class="app" class:jugando={!juego.cargando && !juego.terminada && !!juego.ronda}>
 	<Header
 		puntos={juego.puntosTotales}
 		hardcore={juego.sesion?.hardcore ?? false}

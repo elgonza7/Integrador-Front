@@ -30,6 +30,71 @@
 	font-variant-numeric: tabular-nums;
 }
 
+/* el año en las listas (resultados y tabla del admin) */
+.lista-filas .año {
+	color: var(--gris);
+	font-variant-numeric: tabular-nums;
+}
+
 .pts.fallado {
 	color: var(--rojo);
+}
+
+/* inputs de texto: resultados, login y formulario del admin */
+.input {
+	width: 100%;
+	font: inherit;
+	padding: 0.65rem 1rem;
+	border: 1.5px solid var(--linea);
+	border-radius: 999px;
+	background: var(--superficie);
+	color: var(--texto);
+	outline: none;
+	transition: border-color 0.15s;
+}
+
+.input:focus {
+	border-color: var(--naranja);
+}
+
+/* label arriba del input */
+.campo {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--gris);
+}
+
+/* mensaje de error en rojo abajo de un formulario */
+.error-form {
+	margin: 0;
+	font-size: 0.85rem;
+	color: var(--rojo);
+}
+
+/* pantalla de carga con la ruedita, la usan el juego y el admin */
+.cargando {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	color: var(--gris);
+}
+
+.cargando .spinner {
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	border: 3px solid var(--naranja-claro);
+	border-top-color: var(--naranja);
+	animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar {
+	to {
+		transform: rotate(360deg);
+	}
 }

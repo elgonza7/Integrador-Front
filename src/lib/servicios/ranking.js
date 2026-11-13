@@ -1,6 +1,4 @@
-import { initializeApp } from 'firebase/app';
 import {
-	getFirestore,
 	collection,
 	doc,
 	getDoc,
@@ -12,20 +10,9 @@ import {
 	getCountFromServer,
 	runTransaction
 } from 'firebase/firestore';
+import { db } from './firebase.js';
 
 /** @typedef {{ id: string, nombre: string, puntos: number }} Fila */
-
-// la config de firebase web es publica, lo que protege los datos son las reglas (firestore.rules)
-const firebaseConfig = {
-	apiKey: 'AIzaSyAJVgKcZ7Exy499-GPx5BN3_6vOmzdzbK8',
-	authDomain: 'frontend-93c8b.firebaseapp.com',
-	projectId: 'frontend-93c8b',
-	storageBucket: 'frontend-93c8b.firebasestorage.app',
-	messagingSenderId: '192824255098',
-	appId: '1:192824255098:web:830c36a2851bb3327211c3'
-};
-
-const db = getFirestore(initializeApp(firebaseConfig));
 
 export const TOP = 4;
 

@@ -37,5 +37,8 @@
 
 	<hr />
 
-	<button class="btn-peligro" onclick={confirmarBorrado}>Borrar todos mis datos</button>
+	<div class="pie">
+		<button class="btn-peligro" onclick={confirmarBorrado}>Borrar todos mis datos</button>
+		<a class="btn-link" href="/admin">Panel de admin</a>
+	</div>
 </div>

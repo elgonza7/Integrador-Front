@@ -25,3 +25,14 @@
 	border-top: 1px solid var(--linea);
 	margin: 1.5rem 0 1rem;
 }
+
+.configuracion .pie {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+}
+
+.configuracion .pie .btn-link {
+	font-size: 0.85rem;
+}

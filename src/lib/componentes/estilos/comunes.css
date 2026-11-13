@@ -57,6 +57,14 @@
 	border-color: var(--naranja);
 }
 
+/* el mismo input pero de varias lineas (textarea) */
+.input.area {
+	border-radius: 14px;
+	resize: vertical;
+	line-height: 1.45;
+	font-weight: 400;
+}
+
 /* label arriba del input */
 .campo {
 	display: flex;
@@ -65,6 +73,26 @@
 	font-size: 0.85rem;
 	font-weight: 600;
 	color: var(--gris);
+}
+
+/* botones de cancelar / guardar al final de un formulario */
+.acciones-form {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
+	margin-top: 0.25rem;
+}
+
+.acciones-form button {
+	white-space: nowrap;
+	padding: 0.6rem 1rem;
+	font-size: 0.9rem;
+}
+
+@media (max-width: 520px) {
+	.acciones-form {
+		flex-direction: column-reverse;
+	}
 }
 
 /* mensaje de error en rojo abajo de un formulario */

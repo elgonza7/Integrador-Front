@@ -22,6 +22,7 @@ Juego de trivia hecho con **Svelte 5 + SvelteKit**: aparece la tapa y el título
 | Juegos, años y tapas | API de [IGDB](https://api-docs.igdb.com/) (vía un endpoint propio en el servidor) | `localStorage`, en caché por 24 h |
 | Nombre del jugador y puntaje | Formulario al terminar la partida | [Cloud Firestore](https://firebase.google.com/docs/firestore) (Leaderboard online) |
 | Juegos propios (nombre, año y portada) | Panel de admin en `/admin` | Cloud Firestore, la portada en base64 dentro del documento |
+| Pistas (3 por año) | Panel de admin en `/admin` | Cloud Firestore, un documento por año (si falla, `src/lib/datos/ayudas.js`) |
 | Partida en curso y configuración | El propio juego | `localStorage`: si recargás la página, seguís donde estabas |
 
 Si IGDB no responde o no hay credenciales, el juego sigue funcionando con una lista de juegos de respaldo (`src/lib/datos/games.js`).
@@ -87,10 +88,11 @@ src/
     │   ├── api.js              # junta los juegos de IGDB (con caché y respaldo) y los del admin
     │   ├── ranking.js          # leaderboard en Firestore (guardar y leer)
     │   ├── auth.js             # login y logout del admin
-    │   └── juegosAdmin.js      # CRUD de la colección juegos
+    │   ├── juegosAdmin.js      # CRUD de la colección juegos
+    │   └── pistasAdmin.js      # CRUD de la colección pistas
     ├── datos/
     │   ├── games.js            # juegos de respaldo
-    │   └── ayudas.js           # pistas por año
+    │   └── ayudas.js           # pistas de respaldo (las de verdad están en Firestore)
     ├── utilidades/
     │   ├── storage.js          # lectura/escritura segura de localStorage
     │   ├── tema.svelte.js      # modo claro / oscuro
@@ -98,8 +100,8 @@ src/
     ├── server/igdb.js          # token de Twitch + consulta a IGDB (solo servidor)
     └── componentes/
         ├── *.svelte            # Header, JuegoCard, LineaTemporal, Semaforo, Modal...
-        ├── base/               # Portada, FilaRanking, Switch (los usan varios componentes)
-        ├── admin/              # LoginAdmin, FormJuego, TablaJuegos
+        ├── base/               # Portada, FilaRanking, Switch, Tabs, AccionesFila (los usan varios componentes)
+        ├── admin/              # LoginAdmin, PanelJuegos, PanelPistas, TablaJuegos, TablaPistas, FormJuego, FormPistas
         └── estilos/            # un .css por componente + base, botones y comunes
 ```
 
@@ -111,7 +113,12 @@ Las reglas de seguridad están en [`firestore.rules`](firestore.rules): cualquie
 
 ## Panel de admin
 
-En `/admin` (también hay un link en Configuración) el admin entra con email y contraseña de Firebase Authentication y puede **agregar, editar, buscar y borrar juegos**. Esos juegos se suman a los de IGDB en el juego; si uno está en los dos, queda el del admin.
+En `/admin` (también hay un link en Configuración) el admin entra con email y contraseña de Firebase Authentication y tiene dos pestañas:
+
+- **Juegos**: agregar, editar, buscar y borrar juegos propios. Se suman a los de IGDB en el juego; si uno está en los dos, queda el del admin.
+- **Pistas**: las 3 pistas de cada año (capciosa, media y última esperanza). Se pueden agregar, editar y borrar; un año sin pistas se juega sin ayuda. El botón **Subir a Firestore** pasa a la base las pistas de `ayudas.js` que todavía no estén.
+
+El juego siempre pide las pistas a Firestore al arrancar, así un cambio del admin se ve enseguida. Si Firestore no responde usa la última copia guardada en `localStorage`, y si no hay, las de `ayudas.js`.
 
 La portada no se sube a Storage: el navegador la recorta a 420×560 con un `<canvas>`, la pasa a WebP y la guarda como texto base64 adentro del documento de Firestore (pesa unos 30–60 KB, el límite de un documento es 1 MB).
 
@@ -120,7 +127,7 @@ Para usarlo en otro proyecto de Firebase:
 2. **Authentication → Usuarios → Agregar usuario** y copiar su UID.
 3. Poner ese UID en `ADMIN_UID` (`src/lib/servicios/auth.js`) y en `esAdmin()` de `firestore.rules`, y publicar las reglas.
 
-Las reglas dejan leer `juegos` a cualquiera (el juego los necesita) pero escribir y borrar solo a ese usuario, y validan que el nombre tenga 1 a 80 caracteres, el año esté entre 2000 y 2026 y la imagen sea base64 de menos de 300 KB.
+Las reglas dejan leer `juegos` a cualquiera (el juego los necesita) pero escribir y borrar solo a ese usuario, y validan que el nombre tenga 1 a 80 caracteres, el año esté entre 2000 y 2026 y la imagen sea base64 de menos de 300 KB. Para `pistas` validan que el id del documento sea un año entre 2000 y 2026 y que estén las 3 pistas, cada una de 1 a 250 caracteres.
 
 ## Por qué hay un endpoint en el servidor
 

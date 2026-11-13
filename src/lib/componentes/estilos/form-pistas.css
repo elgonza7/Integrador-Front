@@ -1,0 +1,28 @@
+.form-pistas {
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
+}
+
+.form-pistas .titulo-campo {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.5rem;
+}
+
+.form-pistas .costo {
+	color: var(--rojo);
+	font-weight: 600;
+}
+
+.form-pistas .contador {
+	align-self: flex-end;
+	font-size: 0.75rem;
+	font-weight: 500;
+	color: var(--gris);
+	font-variant-numeric: tabular-nums;
+}
+
+.form-pistas .contador.cerca {
+	color: var(--rojo);
+}

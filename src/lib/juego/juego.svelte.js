@@ -1,7 +1,6 @@
 import { leer, guardar, borrarTodo, guardarNombre } from '#lib/utilidades/storage.js';
-import { obtenerJuegos } from '#lib/servicios/api.js';
+import { obtenerJuegos, obtenerPistas } from '#lib/servicios/api.js';
 import { guardarPuntaje } from '#lib/servicios/ranking.js';
-import { pistas } from '#lib/datos/ayudas.js';
 import {
 	AÑO_MIN,
 	AÑO_MAX,
@@ -76,6 +75,9 @@ class EstadoJuego {
 	cargando = $state(true);
 	/** @type {Origen | null} */
 	origen = $state(null);
+	// las pistas por año, vienen de firestore (o de ayudas.js si falla)
+	/** @type {import('#lib/servicios/api.js').PistasPorAño} */
+	pistas = $state.raw({});
 
 	/** @type {Juego[]} */
 	#pool = [];
@@ -87,7 +89,7 @@ class EstadoJuego {
 
 	// en hardcore no hay pistas
 	hayPistas = $derived(
-		!!this.sesion && !this.sesion.hardcore && this.ronda?.estado === 'jugando' && !!pistas[this.ronda.juego.año]
+		!!this.sesion && !this.sesion.hardcore && this.ronda?.estado === 'jugando' && !!this.pistas[this.ronda.juego.año]
 	);
 
 	// cada intento tiene su pista: intento 1 la capciosa, intento 2 la media, intento 3 la regalada
@@ -99,7 +101,7 @@ class EstadoJuego {
 		const compradas = ronda?.pistasCompradas ?? [];
 		if (!this.hayPistas || !ronda || compradas.length === 0) return null;
 		const nivel = NIVELES_PISTA[Math.max(...compradas)];
-		return { titulo: nivel.titulo, texto: pistas[ronda.juego.año][nivel.clave] };
+		return { titulo: nivel.titulo, texto: this.pistas[ronda.juego.año][nivel.clave] };
 	});
 
 	// lo que cuesta la pista de este intento, o null si ya la compro
@@ -118,9 +120,11 @@ class EstadoJuego {
 	async iniciar() {
 		this.hardcore = leer('hardcore', false);
 
-		const { juegos, origen } = await obtenerJuegos();
+		// juegos y pistas se piden al mismo tiempo
+		const [{ juegos, origen }, pistas] = await Promise.all([obtenerJuegos(), obtenerPistas()]);
 		this.#pool = juegos;
 		this.origen = origen;
+		this.pistas = pistas;
 
 		const guardada = /** @type {unknown} */ (leer('sesion', null));
 		const enCurso = esSesionValida(guardada) && guardada.actual < guardada.rondas.length;

@@ -1,0 +1,31 @@
+.tabla-pistas li {
+	grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+	padding: 0.5rem 0;
+	animation: subir 0.3s ease both;
+	animation-delay: calc(min(var(--i), 10) * 30ms);
+}
+
+.tabla-pistas .año-grande {
+	font-weight: 800;
+	color: var(--naranja);
+	font-variant-numeric: tabular-nums;
+}
+
+/* muestro solo la primera pista, cortada en una linea */
+.tabla-pistas .texto {
+	font-size: 0.9rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tabla-pistas li.sin-pistas .texto,
+.tabla-pistas li.sin-pistas .año-grande {
+	color: var(--gris);
+}
+
+.tabla-pistas .botones {
+	display: flex;
+	align-items: center;
+	min-height: 40px;
+}

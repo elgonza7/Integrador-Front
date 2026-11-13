@@ -1,0 +1,9 @@
+.acciones-fila {
+	display: flex;
+	align-items: center;
+}
+
+.acciones-fila .borrar:hover {
+	color: var(--rojo);
+	background: var(--rojo-claro);
+}

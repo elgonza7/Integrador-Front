@@ -1,28 +1,3 @@
-.leaderboard .tabs {
-	display: flex;
-	gap: 0.3rem;
-	background: var(--superficie-2);
-	padding: 0.25rem;
-	border-radius: 999px;
-	margin-bottom: 1rem;
-}
-
-.leaderboard .tabs button {
-	flex: 1;
-	border: 0;
-	background: transparent;
-	padding: 0.5rem;
-	border-radius: 999px;
-	font-weight: 600;
-	color: var(--gris);
-}
-
-.leaderboard .tabs button.activa {
-	background: var(--superficie);
-	color: var(--naranja);
-	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
-}
-
 .leaderboard .vacio {
 	color: var(--gris);
 	text-align: center;

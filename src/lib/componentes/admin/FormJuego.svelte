@@ -105,7 +105,7 @@
 			<p class="error-form" role="alert">{error}</p>
 		{/if}
 
-		<div class="acciones">
+		<div class="acciones-form">
 			<button type="button" class="btn-secundario" onclick={onCancelar}>Cancelar</button>
 			<button type="submit" class="btn-primario" disabled={guardando || procesando}>
 				{guardando ? 'Guardando…' : juego ? 'Guardar cambios' : 'Agregar juego'}

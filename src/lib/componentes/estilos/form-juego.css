@@ -57,19 +57,6 @@
 	font-size: 0.85rem;
 }
 
-.form-juego .acciones {
-	display: flex;
-	justify-content: flex-end;
-	gap: 0.5rem;
-	margin-top: 0.25rem;
-}
-
-.form-juego .acciones button {
-	white-space: nowrap;
-	padding: 0.6rem 1rem;
-	font-size: 0.9rem;
-}
-
 @media (max-width: 520px) {
 	.form-juego {
 		grid-template-columns: minmax(0, 1fr);
@@ -77,8 +64,5 @@
 	.form-juego .vista {
 		width: 120px;
 		justify-self: center;
-	}
-	.form-juego .acciones {
-		flex-direction: column-reverse;
 	}
 }

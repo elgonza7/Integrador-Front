@@ -1,10 +1,13 @@
 import { leer, guardar } from '#lib/utilidades/storage.js';
 import { CACHE_TTL_MS, JUEGOS_POR_SESION } from '#lib/juego/constants.js';
 import { JUEGOS } from '#lib/datos/games.js';
+import { pistas as PISTAS_RESPALDO } from '#lib/datos/ayudas.js';
 import { listarJuegos } from '#lib/servicios/juegosAdmin.js';
+import { listarPistas } from '#lib/servicios/pistasAdmin.js';
 
 /** @typedef {{ id: number | string, nombre: string, imagen: string | null, año: number }} Juego */
 /** @typedef {'api' | 'cache' | 'respaldo'} Origen */
+/** @typedef {import('#lib/servicios/pistasAdmin.js').PistasPorAño} PistasPorAño */
 
 /** @type {Juego[]} */
 const JUEGOS_RESPALDO = JUEGOS.map(([nombre, año], i) => ({ id: `local-${i}`, nombre: String(nombre), imagen: null, año: Number(año) }));
@@ -25,15 +28,43 @@ export async function obtenerJuegos() {
 /** @returns {Promise<Juego[]>} */
 async function juegosDelAdmin() {
 	try {
-		// si firestore tarda mucho (sin internet) no hago esperar al juego, sigo sin estos
-		/** @type {Promise<never>} */
-		const espera = new Promise((_, rechazar) => setTimeout(() => rechazar(new Error('firestore tardo mas de 4s')), 4000));
-		const juegos = await Promise.race([listarJuegos(), espera]);
+		const juegos = await conLimite(listarJuegos());
 		return juegos.map((j) => ({ ...j, id: 'admin-' + j.id }));
 	} catch (error) {
 		console.warn('No se pudieron leer los juegos del admin:', error);
 		return [];
 	}
+}
+
+/**
+ * las pistas estan en firestore (las edita el admin). siempre las pido de nuevo para que un cambio
+ * se vea enseguida; si firestore falla uso la ultima copia guardada y si no hay, las de ayudas.js
+ * @returns {Promise<PistasPorAño>}
+ */
+export async function obtenerPistas() {
+	try {
+		const pistas = await conLimite(listarPistas());
+		// si la coleccion esta vacia (todavia no se subieron) sigo con el respaldo
+		if (Object.keys(pistas).length === 0) throw new Error('No hay pistas en Firestore');
+		guardar('cachePistas', pistas);
+		return pistas;
+	} catch (error) {
+		console.warn('No se pudieron leer las pistas de Firestore:', error);
+		const cache = /** @type {PistasPorAño | null} */ (leer('cachePistas', null));
+		return cache && Object.keys(cache).length > 0 ? cache : PISTAS_RESPALDO;
+	}
+}
+
+/**
+ * si firestore tarda mucho (por ejemplo sin internet) no hago esperar al juego
+ * @template T
+ * @param {Promise<T>} promesa
+ * @returns {Promise<T>}
+ */
+function conLimite(promesa, ms = 4000) {
+	/** @type {Promise<never>} */
+	const espera = new Promise((_, rechazar) => setTimeout(() => rechazar(new Error(`firestore tardo mas de ${ms / 1000}s`)), ms));
+	return Promise.race([promesa, espera]);
 }
 
 /** @returns {Promise<{ juegos: Juego[], origen: Origen }>} */

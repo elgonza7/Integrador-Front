@@ -3,6 +3,7 @@
 	import { obtenerRanking } from '#lib/servicios/ranking.js';
 	import { leerNombre } from '#lib/utilidades/storage.js';
 	import FilaRanking from './base/FilaRanking.svelte';
+	import Tabs from './base/Tabs.svelte';
 
 	/** @type {{ hardcoreInicial: boolean }} */
 	let { hardcoreInicial } = $props();
@@ -39,14 +40,14 @@
 </script>
 
 <div class="leaderboard">
-	<div class="tabs" role="tablist">
-		<button role="tab" aria-selected={!verHardcore} class:activa={!verHardcore} onclick={() => (verHardcore = false)}>
-			Normal
-		</button>
-		<button role="tab" aria-selected={verHardcore} class:activa={verHardcore} onclick={() => (verHardcore = true)}>
-			Hardcore
-		</button>
-	</div>
+	<Tabs
+		opciones={[
+			{ valor: 'normal', texto: 'Normal' },
+			{ valor: 'hardcore', texto: 'Hardcore' }
+		]}
+		actual={verHardcore ? 'hardcore' : 'normal'}
+		onCambiar={(valor) => (verHardcore = valor === 'hardcore')}
+	/>
 
 	{#if error}
 		<p class="vacio">No se pudo cargar el ranking. Probá de nuevo en un rato.</p>

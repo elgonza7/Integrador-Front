@@ -105,3 +105,28 @@
 		padding: 0 0.2rem;
 	}
 }
+
+/* celulares muy chicos (320px): achico un poco todo para que entre el trofeo */
+@media (max-width: 360px) {
+	.cabecera .acciones {
+		gap: 0;
+	}
+	.cabecera .logo {
+		font-size: 1rem;
+	}
+	.cabecera .puntos {
+		font-size: 0.85rem;
+	}
+	.cabecera .btn-icono,
+	.cabecera .ranking {
+		width: 34px;
+		height: 34px;
+	}
+}
+
+/* celular acostado: header mas bajo */
+@media (orientation: landscape) and (max-height: 520px) {
+	.cabecera {
+		padding: 0.6rem 0;
+	}
+}

@@ -120,3 +120,16 @@
 		padding: 0.35rem 0.5rem;
 	}
 }
+
+/* celular acostado: la linea ocupa menos alto */
+@media (orientation: landscape) and (max-height: 520px) {
+	.linea {
+		padding-bottom: 0.6rem;
+	}
+	.linea .palito {
+		height: 18px;
+	}
+	.linea .marca {
+		gap: 0.35rem;
+	}
+}

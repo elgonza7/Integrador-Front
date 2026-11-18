@@ -173,3 +173,44 @@
 		font-size: 0.85rem;
 	}
 }
+
+/* pantallas bajas y anchas (celular acostado): no entra todo en columna,
+   asi que la tapa va a la izquierda, la pista a la derecha y el semaforo vertical al costado */
+@media (orientation: landscape) and (max-height: 520px) {
+	.tablero {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-rows: minmax(0, 1fr);
+		gap: 1rem;
+		padding-bottom: 0.5rem;
+	}
+
+	.tablero .lateral {
+		order: 0;
+		align-self: center;
+	}
+
+	.tablero .centro {
+		flex-direction: row;
+		align-items: stretch;
+		gap: 1.25rem;
+		padding-left: 0;
+	}
+
+	.tablero .centro .juego-card {
+		flex: 0 0 38%;
+		gap: 0.4rem;
+	}
+
+	.tablero .estado {
+		flex: 1;
+		min-height: 0;
+		align-self: center;
+		align-items: flex-start;
+		text-align: left;
+		overflow-y: auto;
+	}
+
+	.tablero .fila-intento {
+		justify-content: flex-start;
+	}
+}

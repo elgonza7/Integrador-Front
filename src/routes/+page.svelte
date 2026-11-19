@@ -61,6 +61,11 @@
 					{#if ronda.estado === 'jugando'}
 						<div class="fila-intento">
 							<p class="intento">Intento {ronda.intentos.length + 1} de {juego.intentosMax}</p>
+							{#if juego.sesion.hardcore}
+								<p class="temporizador" class:urgente={juego.tiempoRestante !== null && juego.tiempoRestante <= 5}>
+									⏱ {juego.tiempoRestante ?? 20}s
+								</p>
+							{/if}
 							{#if juego.ultimoError !== null}
 								{#key juego.ultimoError}
 									<p class="incorrecto">✗ Incorrecto, no es {juego.ultimoError}</p>

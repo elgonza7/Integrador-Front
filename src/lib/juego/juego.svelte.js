@@ -8,6 +8,7 @@ import {
 	JUEGOS_POR_SESION,
 	INTENTOS_NORMAL,
 	INTENTOS_HARDCORE,
+	TIEMPO_HARDCORE_SEGUNDOS,
 	PUNTOS_POR_INTENTO,
 	MULTIPLICADOR_HARDCORE,
 	COSTOS_PISTA
@@ -73,6 +74,7 @@ class EstadoJuego {
 	/** @type {number | null} */
 	mejorPuntaje = $state(null);
 	cargando = $state(true);
+	tiempoRestante = $state(/** @type {number | null} */ (null));
 	/** @type {Origen | null} */
 	origen = $state(null);
 	// las pistas por año, vienen de firestore (o de ayudas.js si falla)
@@ -81,6 +83,10 @@ class EstadoJuego {
 
 	/** @type {Juego[]} */
 	#pool = [];
+	/** @type {ReturnType<typeof setInterval> | null} */
+	#temporizador = null;
+	/** @type {ReturnType<typeof setTimeout> | null} */
+	#avanceProgramado = null;
 
 	ronda = $derived(this.sesion?.rondas[this.sesion.actual] ?? null);
 	terminada = $derived(!!this.sesion && this.sesion.actual >= this.sesion.rondas.length);
@@ -133,13 +139,16 @@ class EstadoJuego {
 		this.sesion = esSesionValida(guardada) && !descartar ? guardada : this.#crearSesion();
 		this.cargando = false;
 		this.#persistir();
+		this.#iniciarTemporizador();
 	}
 
 	nuevaPartida() {
+		this.#detenerTemporizador();
 		this.sesion = this.#crearSesion();
 		this.estadoGuardado = 'nada';
 		this.mejorPuntaje = null;
 		this.#persistir();
+		this.#iniciarTemporizador();
 	}
 
 	/** @param {number} año */
@@ -158,6 +167,7 @@ class EstadoJuego {
 		} else if (ronda.intentos.length >= this.intentosMax) {
 			ronda.estado = 'fallado';
 		}
+		if (ronda.estado !== 'jugando') this.#detenerTemporizador();
 		this.#persistir();
 	}
 
@@ -172,8 +182,10 @@ class EstadoJuego {
 
 	siguiente() {
 		if (!this.sesion || !this.ronda || this.ronda.estado === 'jugando') return;
+		this.#detenerTemporizador();
 		this.sesion.actual += 1;
 		this.#persistir();
+		this.#iniciarTemporizador();
 	}
 
 	/** @param {string} nombre */
@@ -239,6 +251,41 @@ class EstadoJuego {
 
 	#persistir() {
 		guardar('sesion', $state.snapshot(this.sesion));
+	}
+
+	#iniciarTemporizador() {
+		this.#detenerTemporizador();
+		if (!this.sesion?.hardcore || !this.ronda || this.ronda.estado !== 'jugando') return;
+
+		const vence = Date.now() + TIEMPO_HARDCORE_SEGUNDOS * 1000;
+		this.tiempoRestante = TIEMPO_HARDCORE_SEGUNDOS;
+		this.#temporizador = setInterval(() => {
+			const restante = Math.max(0, Math.ceil((vence - Date.now()) / 1000));
+			this.tiempoRestante = restante;
+			if (restante > 0) return;
+
+			this.#detenerTemporizador();
+			const ronda = this.ronda;
+			if (!ronda || ronda.estado !== 'jugando') return;
+			ronda.estado = 'fallado';
+			this.#persistir();
+			this.#avanceProgramado = setTimeout(() => {
+				this.#avanceProgramado = null;
+				this.siguiente();
+			}, 700);
+		}, 250);
+	}
+
+	#detenerTemporizador() {
+		if (this.#temporizador !== null) {
+			clearInterval(this.#temporizador);
+			this.#temporizador = null;
+		}
+		if (this.#avanceProgramado !== null) {
+			clearTimeout(this.#avanceProgramado);
+			this.#avanceProgramado = null;
+		}
+		this.tiempoRestante = null;
 	}
 }
 

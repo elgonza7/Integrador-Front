@@ -72,6 +72,23 @@
 	font-weight: 500;
 }
 
+.tablero .temporizador {
+	margin: 0;
+	color: var(--rojo);
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+
+.tablero .temporizador.urgente {
+	animation: pulsar 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes pulsar {
+	to {
+		opacity: 0.55;
+	}
+}
+
 .tablero .btn-pista {
 	border: 1.5px dashed var(--naranja);
 	background: transparent;

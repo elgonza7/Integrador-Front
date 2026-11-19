@@ -82,10 +82,10 @@
 						{/if}
 					{:else}
 						<p class="veredicto" class:ok={ronda.estado === 'acertado'} in:scale={{ start: 0.7, duration: 300 }}>
-							{ronda.estado === 'acertado' ? `¡Correcto! +${ronda.puntos} pts` : `Era ${ronda.juego.año}`}
+							{ronda.estado === 'acertado' ? `¡ Correcto ! +${ronda.puntos} pts` : `Era ${ronda.juego.año}`}
 						</p>
 						<button class="btn-primario" in:fade={{ delay: 150, duration: 200 }} onclick={() => juego.siguiente()}>
-							{esUltima ? 'Ver resultados' : 'Siguiente juego →'}
+							{esUltima ? 'Ver resultados ' : 'Siguiente juego →'}
 						</button>
 					{/if}
 				</div>

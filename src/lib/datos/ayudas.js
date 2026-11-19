@@ -7,7 +7,7 @@ export const pistas = {
     },
     2001: {
         capciosa: "Un anillo para gobernarlos a todos llegó por primera vez a los cines.",
-        medio: "El mundo cambió para siempre después de una fatídica mañana de septiembre en Nueva York.",
+        medio: "El mundo cambió para siempre después de una fatídica mañana de septiembre en Nueva York",
         regalada: "En este año ocurrieron los atentados a las Torres Gemelas de Estados Unidos."
     },
     2002: {

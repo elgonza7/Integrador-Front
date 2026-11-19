@@ -139,6 +139,29 @@ Navegador ──► /api/juegos ──► Twitch (token) ──► IGDB (juegos)
 
 Para publicarlo hace falta un hosting con servidor (Vercel, Netlify, etc.) y cargar ahí las dos variables de entorno.
 
+  ## A futuro
+
+  1VS1 A TIEMPO REAL CONTRA OTROS USUARIOS (INVITACIONES POR LINK O CODIGO)
+  Firebase Authentication: identificar a cada jugador.
+    Cloud Firestore: guardar partidas, jugadores, turnos, respuestas y estado.
+    Listeners en tiempo real (onSnapshot): actualizar la pantalla cuando el rival responde.
+    Matchmaking: crear una cola de espera y emparejar jugadores.
+    Transacciones: evitar que ambos jugadores modifiquen incorrectamente el mismo turno.
+    Presence: detectar si un jugador se desconecta, normalmente usando Realtime Database.
+    Cloud Functions: validar resultados, controlar tiempos y evitar trampas desde el cliente.
+    Security Rules: impedir que un jugador lea o modifique partidas ajenas.
+
+    Cada partida guardaria: 
+    partidas/{partidaId}
+        jugador1
+        jugador2
+        juegoActual
+        estado
+        turno
+        respuestas
+        tiempoLimite
+        resultado
+        Chat
 ## Autor
 
 Hecho por [@elgonza7](https://github.com/elgonza7) como trabajo integrador de Frontend.

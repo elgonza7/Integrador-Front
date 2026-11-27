@@ -22,6 +22,12 @@
 	});
 
 	const esUltima = $derived(!!juego.sesion && juego.sesion.actual === juego.sesion.rondas.length - 1);
+	// si estas en medio de una partida pregunto antes, porque se pierde
+	function nuevaDesdeHeader() {
+		const enCurso = !!juego.sesion && !juego.terminada;
+		if (!enCurso || confirm('Se pierde la partida que estás jugando. ¿Empezar otra?')) juego.nuevaPartida();
+	}
+
 	const cambioPendiente = $derived(
 		!!juego.sesion && !juego.terminada && juego.sesion.hardcore !== juego.hardcore
 	);
@@ -34,6 +40,7 @@
 		plataforma={juego.sesion?.plataforma ?? null}
 		onRanking={() => (verRanking = true)}
 		onConfig={() => (verConfig = true)}
+		onNuevaPartida={juego.sesion ? nuevaDesdeHeader : null}
 	/>
 
 	{#if juego.cargando}
@@ -130,7 +137,6 @@
 		<Configuracion
 			hardcore={juego.hardcore}
 			{cambioPendiente}
-			enCurso={!!juego.sesion && !juego.terminada}
 			nombre={juego.nombre}
 			onPonerNombre={(n) => juego.ponerNombre(n)}
 			onCambiar={(valor) => juego.setHardcore(valor)}

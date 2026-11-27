@@ -43,27 +43,3 @@
 	color: var(--naranja);
 	font-weight: 600;
 }
-
-/* borrar y nueva partida en la misma fila, el link de admin a la derecha (o abajo si no entra) */
-.configuracion .pie {
-	flex-wrap: wrap;
-}
-
-.configuracion .botones-pie {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 0.6rem 1rem;
-}
-
-.configuracion .botones-pie button {
-	white-space: nowrap;
-}
-
-.configuracion .botones-pie .btn-secundario {
-	padding: 0.4rem 0.9rem;
-}
-
-.configuracion .pie .btn-link {
-	white-space: nowrap;
-}

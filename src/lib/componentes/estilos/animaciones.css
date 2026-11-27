@@ -1,0 +1,136 @@
+/* animaciones chiquitas al pasar el mouse, para toda la pagina.
+   solo en compus (hover: hover) asi en el celu no quedan "pegadas" despues de tocar */
+
+/* botones: suben un poquito y vuelven al apretar */
+.btn-primario,
+.btn-secundario,
+.btn-icono,
+.btn-texto,
+.btn-link,
+.btn-peligro,
+.tabs button,
+.acciones-fila button,
+.btn-pista {
+	transition:
+		transform 0.18s ease,
+		box-shadow 0.18s ease,
+		background 0.15s,
+		color 0.15s,
+		border-color 0.15s;
+}
+
+.btn-primario:active:not(:disabled),
+.btn-secundario:active:not(:disabled),
+.tabs button:active,
+.btn-pista:active {
+	transform: scale(0.96);
+}
+
+.btn-icono:active {
+	transform: scale(0.9);
+}
+
+/* las filas de listas y tablas */
+.lista-filas li,
+.tabla-juegos li,
+.tabla-pistas li {
+	transition:
+		transform 0.18s ease,
+		background 0.18s;
+}
+
+.portada.mini,
+.juego-card .generos li,
+.badge,
+.form-juego .chip,
+.switch span,
+.input,
+.cabecera .logo span {
+	transition:
+		transform 0.2s ease,
+		box-shadow 0.2s ease,
+		border-color 0.15s,
+		background 0.15s;
+}
+
+.cabecera .logo span {
+	display: inline-block;
+}
+
+.juego-card .portada img {
+	transition:
+		transform 0.4s ease,
+		filter 0.4s ease;
+}
+
+@media (hover: hover) {
+	.btn-primario:hover:not(:disabled) {
+		transform: translateY(-2px);
+		box-shadow: 0 6px 16px rgba(255, 107, 0, 0.3);
+	}
+
+	.btn-secundario:hover:not(:disabled),
+	.btn-pista:hover,
+	.tabs button:hover {
+		transform: translateY(-1px);
+	}
+
+	.btn-icono:hover {
+		transform: scale(1.08);
+	}
+
+	.btn-texto:hover,
+	.btn-peligro:hover,
+	.btn-link:hover {
+		transform: translateY(-1px);
+	}
+
+	.acciones-fila button:hover {
+		transform: scale(1.1);
+	}
+
+	/* la fila se corre un poquito y se marca */
+	.lista-filas li:hover,
+	.tabla-juegos li:hover,
+	.tabla-pistas li:hover {
+		transform: translateX(3px);
+		background: var(--naranja-claro);
+	}
+
+	.lista-filas li:hover .portada.mini {
+		transform: scale(1.08) rotate(-2deg);
+	}
+
+	/* la tapa del juego hace un zoom muy chico */
+	.juego-card .portada:hover img {
+		transform: scale(1.04);
+		filter: saturate(1.1);
+	}
+
+	.juego-card .generos li:hover,
+	.badge:hover {
+		transform: translateY(-2px);
+	}
+
+	.form-juego .chip:hover {
+		transform: translateY(-1px);
+		border-color: var(--naranja);
+	}
+
+	.switch:hover span {
+		transform: scale(1.1);
+	}
+
+	.switch.on:hover span {
+		transform: translateX(22px) scale(1.1);
+	}
+
+	.input:hover:not(:focus) {
+		border-color: var(--gris);
+	}
+
+	/* el "año" del logo se mueve un poco */
+	.cabecera .logo:hover span {
+		transform: rotate(-6deg) scale(1.08);
+	}
+}

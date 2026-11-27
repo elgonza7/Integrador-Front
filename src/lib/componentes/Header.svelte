@@ -10,10 +10,11 @@
 	 *   hardcore: boolean,
 	 *   plataforma: import('#lib/juego/constants.js').Plataforma | null,
 	 *   onRanking: () => void,
-	 *   onConfig: () => void
+	 *   onConfig: () => void,
+ *   onNuevaPartida: (() => void) | null
 	 * }}
 	 */
-	let { puntos, hardcore, plataforma, onRanking, onConfig } = $props();
+	let { puntos, hardcore, plataforma, onRanking, onConfig, onNuevaPartida } = $props();
 
 	// los puntos no saltan de golpe, van contando hasta el numero nuevo
 	const contador = Tween.of(() => puntos, { duration: 500, easing: cubicOut });
@@ -85,5 +86,14 @@
 			</svg>
 			<span class="texto">Leaderboard</span>
 		</button>
+		<!-- siempre a mano mientras hay partida. en el celu queda solo la flechita -->
+		{#if onNuevaPartida}
+			<button class="btn-primario nueva" aria-label="Nueva partida" title="Nueva partida" onclick={onNuevaPartida}>
+				<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+					<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+				</svg>
+				<span class="texto">Nueva partida</span>
+			</button>
+		{/if}
 	</div>
 </header>

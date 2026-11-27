@@ -3,6 +3,7 @@
 	import '#lib/componentes/estilos/base.css';
 	import '#lib/componentes/estilos/botones.css';
 	import '#lib/componentes/estilos/comunes.css';
+	import '#lib/componentes/estilos/animaciones.css';
 
 	/** @type {{children: import('svelte').Snippet}} */
 	let { children } = $props();

@@ -7,6 +7,7 @@
 	 * @type {{
 	 *   hardcore: boolean,
 	 *   cambioPendiente: boolean,
+ *   enCurso: boolean,
 	 *   nombre: string | null,
 	 *   onPonerNombre: (nombre: string) => Promise<void>,
 	 *   onCambiar: (valor: boolean) => void,
@@ -14,8 +15,13 @@
 	 *   onBorrar: () => void
 	 * }}
 	 */
-	let { hardcore, cambioPendiente, nombre, onPonerNombre, onCambiar, onNuevaPartida, onBorrar } = $props();
+	let { hardcore, cambioPendiente, enCurso, nombre, onPonerNombre, onCambiar, onNuevaPartida, onBorrar } = $props();
 	let nombreGuardadoOk = $state(false);
+
+	// si estas en medio de una partida pregunto antes, porque se pierde
+	function confirmarNueva() {
+		if (!enCurso || confirm('Se pierde la partida que estás jugando. ¿Empezar otra?')) onNuevaPartida();
+	}
 
 	function confirmarBorrado() {
 		if (confirm('Se borran la partida actual y la configuración de este navegador. Tu nombre y el ranking online no se tocan. ¿Seguro?')) onBorrar();
@@ -55,7 +61,11 @@
 	<hr />
 
 	<div class="pie">
-		<button class="btn-peligro" onclick={confirmarBorrado}>Borrar todos mis datos</button>
+		<div class="botones-pie">
+			<button class="btn-peligro" onclick={confirmarBorrado}>Borrar todos mis datos</button>
+			<!-- vuelve a la pantalla de elegir plataforma -->
+			<button class="btn-secundario" onclick={confirmarNueva}>Nueva partida</button>
+		</div>
 		<a class="btn-link" href="/admin">Panel de admin</a>
 	</div>
 </div>

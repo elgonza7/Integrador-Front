@@ -13,7 +13,7 @@
 </script>
 
 <section class="elegir-plataforma">
-	<h2>¿En qué plataforma jugás?</h2>
+	<h2>Elegí una plataforma</h2>
 	<p class="ayuda-plataforma">
 		Solo salen juegos de esa plataforma y tu puntaje va a su ranking
 		<strong>{hardcore ? 'Hardcore' : 'Normal'}</strong>.

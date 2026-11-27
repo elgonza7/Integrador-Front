@@ -2,13 +2,65 @@ import { IGDB_CLIENT_ID, IGDB_CLIENT_SECRET } from '$app/env/private';
 import { AÑO_MIN, AÑO_MAX, IDS_PLATAFORMAS } from '#lib/juego/constants.js';
 
 /** @typedef {import('#lib/servicios/api.js').Juego} Juego */
-/** @typedef {{ id: number, name?: string, first_release_date?: number, cover?: { image_id?: string }, platforms?: number[] }} JuegoIgdb */
+/** @typedef {{ id: number, name?: string, first_release_date?: number, cover?: { image_id?: string }, platforms?: number[], genres?: { name?: string }[], themes?: { name?: string }[] }} JuegoIgdb */
 /** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
 
 const URL_TOKEN = 'https://id.twitch.tv/oauth2/token';
 const URL_JUEGOS = 'https://api.igdb.com/v4/games';
 const URL_IMAGEN = 'https://images.igdb.com/igdb/image/upload/t_cover_big';
 const CACHE_JUEGOS_MS = 6 * 60 * 60 * 1000;
+const MAX_GENEROS = 5;
+
+// igdb los manda en ingles, los paso a castellano. los que no estan aca salen como vienen
+/** @type {Record<string, string>} */
+const GENEROS = {
+	Action: 'Acción',
+	Adventure: 'Aventura',
+	'Role-playing (RPG)': 'RPG',
+	Shooter: 'Shooter',
+	Platform: 'Plataformas',
+	Puzzle: 'Puzzle',
+	Racing: 'Carreras',
+	Sport: 'Deportes',
+	Fighting: 'Pelea',
+	Strategy: 'Estrategia',
+	'Real Time Strategy (RTS)': 'Estrategia en tiempo real',
+	'Turn-based strategy (TBS)': 'Estrategia por turnos',
+	Tactical: 'Táctico',
+	Simulator: 'Simulación',
+	"Hack and slash/Beat 'em up": 'Hack and slash',
+	'Point-and-click': 'Point and click',
+	Music: 'Música',
+	Indie: 'Indie',
+	Arcade: 'Arcade',
+	'Visual Novel': 'Novela visual',
+	'Card & Board Game': 'Cartas y tablero',
+	'Quiz/Trivia': 'Trivia',
+	Pinball: 'Pinball',
+	MOBA: 'MOBA',
+	Fantasy: 'Fantasía',
+	'Science fiction': 'Ciencia ficción',
+	Horror: 'Terror',
+	Thriller: 'Suspenso',
+	Survival: 'Supervivencia',
+	Historical: 'Histórico',
+	Stealth: 'Sigilo',
+	Comedy: 'Comedia',
+	Business: 'Negocios',
+	Drama: 'Drama',
+	'Non-fiction': 'No ficción',
+	Sandbox: 'Sandbox',
+	Educational: 'Educativo',
+	Kids: 'Infantil',
+	'Open world': 'Mundo abierto',
+	Warfare: 'Bélico',
+	Party: 'Party',
+	'4X (explore, expand, exploit, and exterminate)': '4X',
+	Mystery: 'Misterio',
+	Romance: 'Romance'
+};
+// estos no los muestro
+const GENEROS_OCULTOS = new Set(['Erotic']);
 
 // los ids de igdb de cada consola, agrupados por familia (todas las generaciones)
 /** @type {Record<Plataforma, number[]>} */
@@ -50,7 +102,7 @@ function consulta(plataforma) {
 	const hasta = Math.min(Date.now(), Date.UTC(AÑO_MAX + 1, 0, 1)) / 1000;
 	// los 500 juegos mas votados de esa plataforma desde el 2000 hasta hoy, sin remasters ni dlcs
 	return `
-		fields name, first_release_date, cover.image_id, platforms;
+		fields name, first_release_date, cover.image_id, platforms, genres.name, themes.name;
 		where first_release_date >= ${desde} & first_release_date < ${Math.floor(hasta)}
 			& cover != null & version_parent = null & parent_game = null
 			& total_rating_count >= 50 & platforms = (${IDS_IGDB[plataforma].join(',')});
@@ -94,7 +146,20 @@ function normalizar(juego) {
 	// en que plataformas salio, de las 3 que usa el juego
 	const plataformas = IDS_PLATAFORMAS.filter((p) => juego.platforms?.some((id) => IDS_IGDB[p].includes(id)));
 	if (plataformas.length === 0) return null;
-	return { id: juego.id, nombre: juego.name, imagen: `${URL_IMAGEN}/${imageId}.jpg`, año, plataformas };
+	return { id: juego.id, nombre: juego.name, imagen: `${URL_IMAGEN}/${imageId}.jpg`, año, plataformas, generos: generos(juego) };
+}
+
+/**
+ * los generos y temas del juego en castellano, sin repetir y como mucho 5 (si no hay juegos con 10 y no entran)
+ * @param {JuegoIgdb} juego
+ */
+function generos(juego) {
+	// los temas tienen 'Action', lo pongo primero porque es lo que mas se entiende
+	const nombres = [...(juego.themes ?? []).filter((t) => t.name === 'Action'), ...(juego.genres ?? []), ...(juego.themes ?? [])]
+		.map((g) => g.name)
+		.filter((n) => n && !GENEROS_OCULTOS.has(n))
+		.map((n) => GENEROS[/** @type {string} */ (n)] ?? n);
+	return [...new Set(nombres)].slice(0, MAX_GENEROS);
 }
 
 export async function juegosIgdb() {

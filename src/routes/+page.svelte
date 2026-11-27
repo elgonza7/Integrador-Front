@@ -130,6 +130,7 @@
 		<Configuracion
 			hardcore={juego.hardcore}
 			{cambioPendiente}
+			enCurso={!!juego.sesion && !juego.terminada}
 			nombre={juego.nombre}
 			onPonerNombre={(n) => juego.ponerNombre(n)}
 			onCambiar={(valor) => juego.setHardcore(valor)}

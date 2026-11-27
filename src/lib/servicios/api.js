@@ -6,7 +6,7 @@ import { listarJuegos } from '#lib/servicios/juegosAdmin.js';
 import { listarPistas } from '#lib/servicios/pistasAdmin.js';
 
 /** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
-/** @typedef {{ id: number | string, nombre: string, imagen: string | null, año: number, plataformas: Plataforma[] }} Juego */
+/** @typedef {{ id: number | string, nombre: string, imagen: string | null, año: number, plataformas: Plataforma[], generos?: string[] }} Juego */
 /** @typedef {'api' | 'cache' | 'respaldo'} Origen */
 /** @typedef {import('#lib/servicios/pistasAdmin.js').PistasPorAño} PistasPorAño */
 
@@ -72,8 +72,8 @@ function conLimite(promesa, ms = 4000) {
 /** @returns {Promise<{ juegos: Juego[], origen: Origen }>} */
 async function juegosBase() {
 	const cache = /** @type {{ timestamp: number, juegos: Juego[] } | null} */ (leer('cacheJuegos', null));
-	// una cache vieja (de antes de las plataformas) no sirve
-	const cacheValido = cache && Array.isArray(cache.juegos) && cache.juegos.length >= JUEGOS_POR_SESION && Array.isArray(cache.juegos[0].plataformas);
+	// una cache vieja (de antes de las plataformas y los generos) no sirve
+	const cacheValido = cache && Array.isArray(cache.juegos) && cache.juegos.length >= JUEGOS_POR_SESION && Array.isArray(cache.juegos[0].plataformas) && Array.isArray(cache.juegos[0].generos);
 
 	// si ya los pedi hace menos de 24hs no los vuelvo a pedir
 	if (cacheValido && Date.now() - cache.timestamp < CACHE_TTL_MS) {

@@ -2,23 +2,40 @@
 	import './estilos/configuracion.css';
 	import { tema } from '#lib/utilidades/tema.svelte.js';
 	import Switch from './base/Switch.svelte';
+	import FormNombre from './base/FormNombre.svelte';
 	/**
 	 * @type {{
 	 *   hardcore: boolean,
 	 *   cambioPendiente: boolean,
+	 *   nombre: string | null,
+	 *   onPonerNombre: (nombre: string) => Promise<void>,
 	 *   onCambiar: (valor: boolean) => void,
 	 *   onNuevaPartida: () => void,
 	 *   onBorrar: () => void
 	 * }}
 	 */
-	let { hardcore, cambioPendiente, onCambiar, onNuevaPartida, onBorrar } = $props();
+	let { hardcore, cambioPendiente, nombre, onPonerNombre, onCambiar, onNuevaPartida, onBorrar } = $props();
+	let nombreGuardadoOk = $state(false);
 
 	function confirmarBorrado() {
-		if (confirm('Se borran la partida actual y la configuración de este navegador. El ranking online no se toca. ¿Seguro?')) onBorrar();
+		if (confirm('Se borran la partida actual y la configuración de este navegador. Tu nombre y el ranking online no se tocan. ¿Seguro?')) onBorrar();
 	}
 </script>
 
 <div class="configuracion">
+	<!-- el nombre unico de este navegador -->
+	<FormNombre
+		actual={nombre}
+		texto={nombre ? 'Cambiar' : 'Guardar'}
+		onGuardar={async (n) => {
+			await onPonerNombre(n);
+			nombreGuardadoOk = true;
+		}}
+	/>
+	{#if nombreGuardadoOk}<p class="ok-nombre">Listo, ahora sos {nombre}.</p>{/if}
+
+	<hr />
+
 	<Switch
 		titulo="Modo Hardcore"
 		descripcion="Un solo intento por juego. Cada acierto vale el doble."

@@ -13,3 +13,22 @@
 	padding: 0.2rem 0;
 	border-bottom: 0;
 }
+
+/* la segunda fila de pestañas (normal / hardcore) mas chica */
+.leaderboard .modos .tabs {
+	margin-top: -0.4rem;
+	background: transparent;
+	padding: 0;
+}
+
+.leaderboard .modos .tabs button {
+	padding: 0.35rem;
+	font-size: 0.85rem;
+}
+
+.leaderboard .nota-desempate {
+	margin: 0.75rem 0 0;
+	text-align: center;
+	font-size: 0.78rem;
+	color: var(--gris);
+}

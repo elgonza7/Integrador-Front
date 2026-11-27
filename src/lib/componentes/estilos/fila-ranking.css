@@ -1,5 +1,5 @@
 .lista-filas li.fila-ranking {
-	grid-template-columns: 2.5rem 1fr auto;
+	grid-template-columns: 2.5rem minmax(0, 1fr) auto auto;
 	padding: 0.65rem 0.5rem;
 }
 
@@ -21,4 +21,10 @@
 
 .fila-ranking .pts {
 	min-width: 3ch;
+}
+
+.fila-ranking .tiempo {
+	color: var(--gris);
+	font-size: 0.85rem;
+	font-variant-numeric: tabular-nums;
 }

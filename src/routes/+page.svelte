@@ -11,6 +11,8 @@
 	import Modal from '#lib/componentes/Modal.svelte';
 	import Leaderboard from '#lib/componentes/Leaderboard.svelte';
 	import Configuracion from '#lib/componentes/Configuracion.svelte';
+	import ElegirPlataforma from '#lib/componentes/ElegirPlataforma.svelte';
+	import { leer } from '#lib/utilidades/storage.js';
 
 	let verRanking = $state(false);
 	let verConfig = $state(false);
@@ -29,19 +31,25 @@
 	<Header
 		puntos={juego.puntosTotales}
 		hardcore={juego.sesion?.hardcore ?? false}
+		plataforma={juego.sesion?.plataforma ?? null}
 		onRanking={() => (verRanking = true)}
 		onConfig={() => (verConfig = true)}
 	/>
 
 	{#if juego.cargando}
 		<div class="cargando"><span class="spinner"></span>Cargando juegos…</div>
+	{:else if juego.eligiendoPlataforma}
+		<ElegirPlataforma hardcore={juego.hardcore} ultima={leer('plataforma', null)} onElegir={(p) => juego.empezar(p)} />
 	{:else if juego.sesion && juego.terminada}
 		<Resultados
 			sesion={juego.sesion}
 			puntos={juego.puntosTotales}
+			tiempo={juego.tiempoTotal}
+			nombre={juego.nombre}
 			estadoGuardado={juego.estadoGuardado}
 			mejorPuntaje={juego.mejorPuntaje}
-			onGuardar={(nombre) => juego.guardarEnRanking(nombre)}
+			onPonerNombre={(n) => juego.ponerNombre(n)}
+			onGuardar={() => juego.guardarEnRanking()}
 			onNuevaPartida={() => juego.nuevaPartida()}
 			onVerRanking={() => (verRanking = true)}
 		/>
@@ -110,7 +118,10 @@
 
 {#if verRanking}
 	<Modal titulo="Leaderboard" onCerrar={() => (verRanking = false)}>
-		<Leaderboard hardcoreInicial={juego.sesion?.hardcore ?? juego.hardcore} />
+		<Leaderboard
+			plataformaInicial={juego.sesion?.plataforma ?? leer('plataforma', 'playstation')}
+			hardcoreInicial={juego.sesion?.hardcore ?? juego.hardcore}
+		/>
 	</Modal>
 {/if}
 
@@ -119,6 +130,8 @@
 		<Configuracion
 			hardcore={juego.hardcore}
 			{cambioPendiente}
+			nombre={juego.nombre}
+			onPonerNombre={(n) => juego.ponerNombre(n)}
 			onCambiar={(valor) => juego.setHardcore(valor)}
 			onNuevaPartida={() => {
 				juego.nuevaPartida();

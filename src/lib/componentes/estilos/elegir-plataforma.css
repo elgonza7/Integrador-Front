@@ -1,0 +1,93 @@
+.elegir-plataforma {
+	flex: 1;
+	width: 100%;
+	max-width: 720px;
+	margin: 0 auto;
+	padding: 1rem 0 2.5rem;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	animation: subir 0.35s ease;
+}
+
+.elegir-plataforma h2 {
+	margin: 0;
+	font-size: 1.6rem;
+	letter-spacing: -0.02em;
+}
+
+.elegir-plataforma .ayuda-plataforma {
+	margin: 0.5rem 0 1.75rem;
+	color: var(--gris);
+	max-width: 420px;
+}
+
+.elegir-plataforma .ayuda-plataforma strong {
+	color: var(--naranja);
+}
+
+.elegir-plataforma .opciones {
+	width: 100%;
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+}
+
+/* cada plataforma es una tarjeta grande, entran de a una */
+.opcion-plataforma {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 1.75rem 1rem 1.5rem;
+	border: 2px solid var(--linea);
+	border-radius: 18px;
+	background: var(--superficie);
+	color: var(--gris);
+	box-shadow: var(--sombra);
+	transition: border-color 0.15s, color 0.15s, transform 0.15s;
+	animation: subir 0.35s ease both;
+	animation-delay: calc(var(--i) * 70ms);
+}
+
+.opcion-plataforma:hover,
+.opcion-plataforma:focus-visible {
+	border-color: var(--naranja);
+	color: var(--naranja);
+	transform: translateY(-3px);
+}
+
+.opcion-plataforma.ultima {
+	border-color: var(--naranja);
+}
+
+.opcion-plataforma .nombre-plataforma {
+	font-size: 1.15rem;
+	font-weight: 800;
+	color: var(--texto);
+}
+
+.opcion-plataforma .etiqueta-ultima {
+	font-size: 0.72rem;
+	font-weight: 600;
+	color: var(--naranja);
+}
+
+@media (max-width: 520px) {
+	.elegir-plataforma .opciones {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.6rem;
+	}
+	.opcion-plataforma {
+		flex-direction: row;
+		padding: 0.9rem 1.1rem;
+		gap: 1rem;
+		text-align: left;
+	}
+	.opcion-plataforma .etiqueta-ultima {
+		margin-left: auto;
+	}
+}

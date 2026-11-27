@@ -3,8 +3,17 @@
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import { tema } from '#lib/utilidades/tema.svelte.js';
-	/** @type {{ puntos: number, hardcore: boolean, onRanking: () => void, onConfig: () => void }} */
-	let { puntos, hardcore, onRanking, onConfig } = $props();
+	import { nombrePlataforma } from '#lib/utilidades/formato.js';
+	/**
+	 * @type {{
+	 *   puntos: number,
+	 *   hardcore: boolean,
+	 *   plataforma: import('#lib/juego/constants.js').Plataforma | null,
+	 *   onRanking: () => void,
+	 *   onConfig: () => void
+	 * }}
+	 */
+	let { puntos, hardcore, plataforma, onRanking, onConfig } = $props();
 
 	// los puntos no saltan de golpe, van contando hasta el numero nuevo
 	const contador = Tween.of(() => puntos, { duration: 500, easing: cubicOut });
@@ -14,6 +23,7 @@
 	<h1 class="logo">¿En qué <span>año</span>?</h1>
 
 	<div class="acciones">
+		{#if plataforma}<span class="badge plataforma">{nombrePlataforma(plataforma)}</span>{/if}
 		{#if hardcore}<span class="badge">Hardcore</span>{/if}
 		<span class="puntos" aria-label="Puntos de la partida: {puntos}">{Math.round(contador.current)} pts</span>
 		<button

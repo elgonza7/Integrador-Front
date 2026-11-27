@@ -1,6 +1,7 @@
-import { leer, guardar, borrarTodo, guardarNombre } from '#lib/utilidades/storage.js';
+import { leer, guardar, borrarTodo } from '#lib/utilidades/storage.js';
 import { obtenerJuegos, obtenerPistas } from '#lib/servicios/api.js';
-import { guardarPuntaje } from '#lib/servicios/ranking.js';
+import { guardarPuntaje, renombrarEnRankings } from '#lib/servicios/ranking.js';
+import { obtenerMiNombre, elegirNombre, nombreGuardado } from '#lib/servicios/identidad.js';
 import {
 	AÑO_MIN,
 	AÑO_MAX,
@@ -11,14 +12,17 @@ import {
 	TIEMPO_HARDCORE_SEGUNDOS,
 	PUNTOS_POR_INTENTO,
 	MULTIPLICADOR_HARDCORE,
-	COSTOS_PISTA
+	COSTOS_PISTA,
+	IDS_PLATAFORMAS
 } from '#lib/juego/constants.js';
 
 /** @typedef {import('#lib/servicios/api.js').Juego} Juego */
 /** @typedef {import('#lib/servicios/api.js').Origen} Origen */
 /** @typedef {'jugando' | 'acertado' | 'fallado'} EstadoRonda */
-/** @typedef {{ juego: Juego, linea: number[], intentos: number[], estado: EstadoRonda, puntos: number, pistasCompradas?: number[] }} Ronda */
-/** @typedef {{ hardcore: boolean, rondas: Ronda[], actual: number, guardada: boolean }} Sesion */
+/** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
+// inicio = cuando aparecio la tapa, tiempo = cuanto tardo en resolverla (ms)
+/** @typedef {{ juego: Juego, linea: number[], intentos: number[], estado: EstadoRonda, puntos: number, pistasCompradas?: number[], inicio?: number | null, tiempo?: number }} Ronda */
+/** @typedef {{ hardcore: boolean, plataforma: Plataforma, rondas: Ronda[], actual: number, guardada: boolean }} Sesion */
 /** @typedef {'nada' | 'guardando' | 'error'} EstadoGuardado */
 
 // mezcla la lista (fisher-yates)
@@ -49,7 +53,9 @@ export function generarLinea(año) {
 /** @param {unknown} valor @returns {valor is Sesion} */
 function esSesionValida(valor) {
 	const s = /** @type {Sesion} */ (valor);
-	return !!s && Array.isArray(s.rondas) && s.rondas.length > 0 && typeof s.actual === 'number';
+	return (
+		!!s && Array.isArray(s.rondas) && s.rondas.length > 0 && typeof s.actual === 'number' && IDS_PLATAFORMAS.includes(s.plataforma)
+	);
 }
 
 // las pistas salen en este orden, cada vez mas faciles
@@ -71,8 +77,12 @@ class EstadoJuego {
 	hardcore = $state(false);
 	/** @type {EstadoGuardado} */
 	estadoGuardado = $state('nada');
-	/** @type {number | null} */
+	// la mejor partida guardada en el ranking (puede ser una anterior)
+	/** @type {{ puntos: number, tiempo: number } | null} */
 	mejorPuntaje = $state(null);
+	// el nombre unico del jugador, null si todavia no eligio
+	/** @type {string | null} */
+	nombre = $state(nombreGuardado());
 	cargando = $state(true);
 	tiempoRestante = $state(/** @type {number | null} */ (null));
 	/** @type {Origen | null} */
@@ -92,6 +102,10 @@ class EstadoJuego {
 	terminada = $derived(!!this.sesion && this.sesion.actual >= this.sesion.rondas.length);
 	intentosMax = $derived(this.sesion?.hardcore ? INTENTOS_HARDCORE : INTENTOS_NORMAL);
 	puntosTotales = $derived(this.sesion?.rondas.reduce((total, r) => total + r.puntos, 0) ?? 0);
+	// lo que tardo en total, sirve para desempatar en el ranking
+	tiempoTotal = $derived(this.sesion?.rondas.reduce((total, r) => total + (r.tiempo ?? 0), 0) ?? 0);
+	// sin partida (o despues de "nueva partida") se muestra la pantalla para elegir plataforma
+	eligiendoPlataforma = $derived(!this.cargando && !this.sesion);
 
 	// en hardcore no hay pistas
 	hayPistas = $derived(
@@ -136,18 +150,32 @@ class EstadoJuego {
 		const enCurso = esSesionValida(guardada) && guardada.actual < guardada.rondas.length;
 		// si la partida guardada se armo con los juegos de respaldo y ahora igdb anda, arranco una nueva con portadas
 		const descartar = enCurso && origen !== 'respaldo' && usaRespaldo(guardada);
-		this.sesion = esSesionValida(guardada) && !descartar ? guardada : this.#crearSesion();
+		this.sesion = esSesionValida(guardada) && !descartar ? guardada : null;
 		this.cargando = false;
 		this.#persistir();
+		this.#marcarInicio();
 		this.#iniciarTemporizador();
+		// el nombre se busca aparte, no hace falta esperarlo para jugar
+		obtenerMiNombre().then((n) => (this.nombre = n));
 	}
 
 	nuevaPartida() {
 		this.#detenerTemporizador();
-		this.sesion = this.#crearSesion();
+		this.sesion = null;
 		this.estadoGuardado = 'nada';
 		this.mejorPuntaje = null;
 		this.#persistir();
+	}
+
+	/** @param {Plataforma} plataforma */
+	empezar(plataforma) {
+		this.#detenerTemporizador();
+		this.sesion = this.#crearSesion(plataforma);
+		this.estadoGuardado = 'nada';
+		this.mejorPuntaje = null;
+		guardar('plataforma', plataforma);
+		this.#persistir();
+		this.#marcarInicio();
 		this.#iniciarTemporizador();
 	}
 
@@ -167,7 +195,10 @@ class EstadoJuego {
 		} else if (ronda.intentos.length >= this.intentosMax) {
 			ronda.estado = 'fallado';
 		}
-		if (ronda.estado !== 'jugando') this.#detenerTemporizador();
+		if (ronda.estado !== 'jugando') {
+			this.#detenerTemporizador();
+			this.#marcarFin(ronda);
+		}
 		this.#persistir();
 	}
 
@@ -184,28 +215,41 @@ class EstadoJuego {
 		if (!this.sesion || !this.ronda || this.ronda.estado === 'jugando') return;
 		this.#detenerTemporizador();
 		this.sesion.actual += 1;
+		this.#marcarInicio();
 		this.#persistir();
 		this.#iniciarTemporizador();
 	}
 
-	/** @param {string} nombre */
-	async guardarEnRanking(nombre) {
+	async guardarEnRanking() {
 		const sesion = this.sesion;
-		const limpio = nombre.trim().slice(0, 20);
-		if (!sesion || sesion.guardada || !this.terminada || !limpio || this.estadoGuardado === 'guardando') return;
+		const nombre = this.nombre;
+		if (!sesion || sesion.guardada || !this.terminada || !nombre || this.estadoGuardado === 'guardando') return;
 
 		this.estadoGuardado = 'guardando';
 		try {
 			// si gasto mas en pistas de lo que gano queda negativo, al ranking va 0
-			this.mejorPuntaje = await guardarPuntaje(limpio, Math.max(0, this.puntosTotales), sesion.hardcore);
+			this.mejorPuntaje = await guardarPuntaje({
+				nombre,
+				puntos: Math.max(0, this.puntosTotales),
+				// redondeo a ms enteros y como minimo 1 segundo
+				tiempo: Math.max(1000, Math.round(this.tiempoTotal)),
+				plataforma: sesion.plataforma,
+				hardcore: sesion.hardcore
+			});
 			sesion.guardada = true;
 			this.estadoGuardado = 'nada';
-			guardarNombre(limpio);
 			this.#persistir();
 		} catch (error) {
 			console.error('No se pudo guardar en Firebase:', error);
 			this.estadoGuardado = 'error';
 		}
+	}
+
+	/** @param {string} nombre */
+	async ponerNombre(nombre) {
+		const anterior = this.nombre;
+		this.nombre = await elegirNombre(nombre);
+		if (anterior && anterior !== this.nombre) renombrarEnRankings(this.nombre).catch((e) => console.warn('No se pudo renombrar en los rankings:', e));
 	}
 
 	/** @param {boolean} valor */
@@ -220,14 +264,15 @@ class EstadoJuego {
 		this.nuevaPartida();
 	}
 
-	/** @returns {Sesion} */
-	#crearSesion() {
+	/** @param {Plataforma} plataforma @returns {Sesion} */
+	#crearSesion(plataforma) {
+		const pool = this.#pool.filter((j) => j.plataformas?.includes(plataforma));
 		// trato de no repetir juegos que salieron en las ultimas partidas
 		/** @type {Set<Juego['id']>} */
 		const recientes = new Set(leer('recientes', []));
-		let candidatos = this.#pool.filter((j) => !recientes.has(j.id));
+		let candidatos = pool.filter((j) => !recientes.has(j.id));
 		if (candidatos.length < JUEGOS_POR_SESION) {
-			candidatos = this.#pool;
+			candidatos = pool;
 			recientes.clear();
 		}
 
@@ -236,6 +281,7 @@ class EstadoJuego {
 
 		return {
 			hardcore: this.hardcore,
+			plataforma,
 			actual: 0,
 			guardada: false,
 			rondas: elegidos.map((juego) => ({
@@ -244,9 +290,21 @@ class EstadoJuego {
 				intentos: [],
 				estado: /** @type {EstadoRonda} */ ('jugando'),
 				puntos: 0,
-				pistasCompradas: []
+				pistasCompradas: [],
+				inicio: null
 			}))
 		};
+	}
+
+	// arranca el reloj de la ronda actual (si se recarga la pagina sigue contando desde antes)
+	#marcarInicio() {
+		const ronda = this.ronda;
+		if (ronda && ronda.estado === 'jugando' && !ronda.inicio) ronda.inicio = Date.now();
+	}
+
+	/** @param {Ronda} ronda */
+	#marcarFin(ronda) {
+		if (ronda.tiempo === undefined) ronda.tiempo = ronda.inicio ? Date.now() - ronda.inicio : 0;
 	}
 
 	#persistir() {
@@ -268,6 +326,7 @@ class EstadoJuego {
 			const ronda = this.ronda;
 			if (!ronda || ronda.estado !== 'jugando') return;
 			ronda.estado = 'fallado';
+			this.#marcarFin(ronda);
 			this.#persistir();
 			this.#avanceProgramado = setTimeout(() => {
 				this.#avanceProgramado = null;

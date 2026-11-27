@@ -2,7 +2,7 @@
 	import '../estilos/form-juego.css';
 	import { untrack } from 'svelte';
 	import Portada from '../base/Portada.svelte';
-	import { AÑO_MIN, AÑO_MAX } from '#lib/juego/constants.js';
+	import { AÑO_MIN, AÑO_MAX, PLATAFORMAS, IDS_PLATAFORMAS } from '#lib/juego/constants.js';
 	import { achicarImagen, pesoKb } from '#lib/utilidades/imagen.js';
 	import { mensajeError } from '#lib/servicios/auth.js';
 
@@ -24,13 +24,16 @@
 	let año = $state(inicial?.año ?? null);
 	/** @type {string | null} */
 	let imagen = $state(inicial?.imagen ?? null);
+	// un juego nuevo arranca marcado en las 3, despues se desmarca lo que no corresponde
+	/** @type {import('#lib/juego/constants.js').Plataforma[]} */
+	let plataformas = $state(inicial?.plataformas ? [...inicial.plataformas] : [...IDS_PLATAFORMAS]);
 
 	let procesando = $state(false);
 	let guardando = $state(false);
 	let error = $state('');
 
 	// lo que se ve en la vista previa, igual que en el juego
-	const vistaPrevia = $derived({ id: 'vista', nombre: nombre || 'Sin nombre', imagen, año: año ?? 0 });
+	const vistaPrevia = $derived({ id: 'vista', nombre: nombre || 'Sin nombre', imagen, año: año ?? 0, plataformas });
 
 	/** @param {Event & { currentTarget: HTMLInputElement }} e */
 	async function elegirImagen(e) {
@@ -55,10 +58,11 @@
 		if (año === null || !Number.isInteger(año) || año < AÑO_MIN || año > AÑO_MAX) {
 			return (error = `El año tiene que estar entre ${AÑO_MIN} y ${AÑO_MAX}.`);
 		}
+		if (plataformas.length === 0) return (error = 'Marcá al menos una plataforma.');
 		guardando = true;
 		error = '';
 		try {
-			await onGuardar({ nombre: limpio, año, imagen });
+			await onGuardar({ nombre: limpio, año, imagen, plataformas: IDS_PLATAFORMAS.filter((p) => plataformas.includes(p)) });
 		} catch (err) {
 			console.error('No se pudo guardar el juego:', err);
 			error = mensajeError(err);
@@ -88,6 +92,18 @@
 			Año de lanzamiento
 			<input class="input" type="number" bind:value={año} min={AÑO_MIN} max={AÑO_MAX} required placeholder="Ej: 2017" />
 		</label>
+
+		<fieldset class="campo plataformas">
+			<legend>Plataformas</legend>
+			<div class="opciones">
+				{#each PLATAFORMAS as p (p.id)}
+					<label class="chip" class:marcado={plataformas.includes(p.id)}>
+						<input type="checkbox" value={p.id} bind:group={plataformas} />
+						{p.nombre}
+					</label>
+				{/each}
+			</div>
+		</fieldset>
 
 		<label class="campo">
 			Portada

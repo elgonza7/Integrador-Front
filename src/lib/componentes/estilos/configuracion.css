@@ -36,3 +36,10 @@
 .configuracion .pie .btn-link {
 	font-size: 0.85rem;
 }
+
+.configuracion .ok-nombre {
+	margin: 0.4rem 0 0;
+	font-size: 0.85rem;
+	color: var(--naranja);
+	font-weight: 600;
+}

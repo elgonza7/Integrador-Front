@@ -1,0 +1,37 @@
+.form-nombre {
+	width: 100%;
+	text-align: left;
+}
+
+.form-nombre label {
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--gris);
+}
+
+.form-nombre .fila-nombre {
+	display: flex;
+	gap: 0.5rem;
+	margin-top: 0.4rem;
+}
+
+.form-nombre .input {
+	flex: 1;
+	min-width: 0;
+}
+
+.form-nombre .error-form,
+.form-nombre .nota-nombre {
+	margin: 0.45rem 0 0;
+	font-size: 0.8rem;
+}
+
+.form-nombre .nota-nombre {
+	color: var(--gris);
+}
+
+@media (max-width: 520px) {
+	.form-nombre .fila-nombre {
+		flex-direction: column;
+	}
+}

@@ -11,3 +11,14 @@ export const MULTIPLICADOR_HARDCORE = 2;
 // lo que cuesta cada pista (1ra, 2da, 3ra)
 export const COSTOS_PISTA = [5, 10, 20];
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+
+// las 3 plataformas del juego. el id es el que se guarda en firestore y en los rankings
+/** @typedef {'playstation' | 'xbox' | 'pc'} Plataforma */
+/** @type {{ id: Plataforma, nombre: string }[]} */
+export const PLATAFORMAS = [
+	{ id: 'playstation', nombre: 'PlayStation' },
+	{ id: 'xbox', nombre: 'Xbox' },
+	{ id: 'pc', nombre: 'PC' }
+];
+/** @type {Plataforma[]} */
+export const IDS_PLATAFORMAS = ['playstation', 'xbox', 'pc'];

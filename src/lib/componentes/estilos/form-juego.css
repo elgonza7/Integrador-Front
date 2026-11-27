@@ -57,6 +57,48 @@
 	font-size: 0.85rem;
 }
 
+/* las plataformas son checkboxes con forma de pastilla */
+.form-juego .plataformas {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+}
+
+.form-juego .plataformas legend {
+	padding: 0;
+	margin-bottom: 0.35rem;
+}
+
+.form-juego .opciones {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+}
+
+.form-juego .chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.35rem 0.8rem;
+	border: 1.5px solid var(--linea);
+	border-radius: 999px;
+	color: var(--texto);
+	font-weight: 600;
+	cursor: pointer;
+	transition: border-color 0.15s, background 0.15s;
+}
+
+.form-juego .chip.marcado {
+	border-color: var(--naranja);
+	background: var(--naranja-claro);
+}
+
+.form-juego .chip input {
+	accent-color: var(--naranja);
+	margin: 0;
+}
+
 @media (max-width: 520px) {
 	.form-juego {
 		grid-template-columns: minmax(0, 1fr);

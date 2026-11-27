@@ -35,6 +35,13 @@
 	border-radius: 999px;
 }
 
+/* la plataforma de la partida, con borde en vez de relleno */
+.cabecera .badge.plataforma {
+	background: transparent;
+	color: var(--naranja);
+	box-shadow: inset 0 0 0 1.5px var(--naranja);
+}
+
 .cabecera .puntos {
 	font-weight: 600;
 	color: var(--naranja);

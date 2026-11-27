@@ -1,16 +1,18 @@
 import { leer, guardar } from '#lib/utilidades/storage.js';
-import { CACHE_TTL_MS, JUEGOS_POR_SESION } from '#lib/juego/constants.js';
+import { CACHE_TTL_MS, JUEGOS_POR_SESION, IDS_PLATAFORMAS } from '#lib/juego/constants.js';
 import { JUEGOS } from '#lib/datos/games.js';
 import { pistas as PISTAS_RESPALDO } from '#lib/datos/ayudas.js';
 import { listarJuegos } from '#lib/servicios/juegosAdmin.js';
 import { listarPistas } from '#lib/servicios/pistasAdmin.js';
 
-/** @typedef {{ id: number | string, nombre: string, imagen: string | null, año: number }} Juego */
+/** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
+/** @typedef {{ id: number | string, nombre: string, imagen: string | null, año: number, plataformas: Plataforma[] }} Juego */
 /** @typedef {'api' | 'cache' | 'respaldo'} Origen */
 /** @typedef {import('#lib/servicios/pistasAdmin.js').PistasPorAño} PistasPorAño */
 
 /** @type {Juego[]} */
-const JUEGOS_RESPALDO = JUEGOS.map(([nombre, año], i) => ({ id: `local-${i}`, nombre: String(nombre), imagen: null, año: Number(año) }));
+// los de respaldo no tienen plataforma, valen para las 3
+const JUEGOS_RESPALDO = JUEGOS.map(([nombre, año], i) => ({ id: `local-${i}`, nombre: String(nombre), imagen: null, año: Number(año), plataformas: [...IDS_PLATAFORMAS] }));
 
 /**
  * junta los juegos de igdb (o cache/respaldo) con los que cargo el admin en firestore.
@@ -70,7 +72,8 @@ function conLimite(promesa, ms = 4000) {
 /** @returns {Promise<{ juegos: Juego[], origen: Origen }>} */
 async function juegosBase() {
 	const cache = /** @type {{ timestamp: number, juegos: Juego[] } | null} */ (leer('cacheJuegos', null));
-	const cacheValido = cache && Array.isArray(cache.juegos) && cache.juegos.length >= JUEGOS_POR_SESION;
+	// una cache vieja (de antes de las plataformas) no sirve
+	const cacheValido = cache && Array.isArray(cache.juegos) && cache.juegos.length >= JUEGOS_POR_SESION && Array.isArray(cache.juegos[0].plataformas);
 
 	// si ya los pedi hace menos de 24hs no los vuelvo a pedir
 	if (cacheValido && Date.now() - cache.timestamp < CACHE_TTL_MS) {

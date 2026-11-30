@@ -3,8 +3,8 @@
 	import { onMount } from 'svelte';
 
 	// papelitos que salen disparados desde (x, y) y caen. se dibujan en un canvas y despues se borra solo
-	/** @type {{ x: number, y: number, cantidad?: number }} */
-	let { x, y, cantidad = 90 } = $props();
+	/** @type {{ x: number, y: number, cantidad?: number, fuerza?: number }} */
+	let { x, y, cantidad = 90, fuerza = 1 } = $props();
 
 	/** @type {HTMLCanvasElement | undefined} */
 	let canvas = $state();
@@ -14,11 +14,6 @@
 	const DURACION = 1800;
 
 	onMount(() => {
-		// si la persona pidio menos movimiento no tiro nada
-		if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-			terminado = true;
-			return;
-		}
 		const dpr = Math.min(devicePixelRatio || 1, 2);
 		if (!canvas) return;
 		canvas.width = innerWidth * dpr;
@@ -27,8 +22,10 @@
 		ctx.scale(dpr, dpr);
 
 		const papelitos = Array.from({ length: cantidad }, () => {
-			const angulo = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1;
-			const vel = 6 + Math.random() * 9;
+			// para arriba y a los costados, con algunos que salen para todos lados
+			const abierto = Math.random() < 0.25 ? 2 : 1.1;
+			const angulo = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * abierto;
+			const vel = (6 + Math.random() * 10) * fuerza;
 			return {
 				x,
 				y,

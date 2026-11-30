@@ -83,6 +83,5 @@
 				<FilaRanking posicion={datos.yo.posicion} nombre={datos.yo.nombre} puntos={datos.yo.puntos} tiempo={datos.yo.tiempo} yo />
 			{/if}
 		</ol>
-		<p class="nota-desempate">Con los mismos puntos va primero el que tardó menos.</p>
 	{/if}
 </div>

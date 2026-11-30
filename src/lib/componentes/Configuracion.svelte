@@ -3,6 +3,7 @@
 	import { tema } from '#lib/utilidades/tema.svelte.js';
 	import Switch from './base/Switch.svelte';
 	import FormNombre from './base/FormNombre.svelte';
+	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 	/**
 	 * @type {{
 	 *   hardcore: boolean,
@@ -44,6 +45,8 @@
 	/>
 
 	<Switch titulo="Modo oscuro" activo={tema.oscuro} onCambiar={() => tema.alternar()} />
+
+	<Switch titulo="Sonido" descripcion="Los ruiditos al acertar, errar y hacer récord." activo={sonido.activo} onCambiar={() => sonido.alternar()} />
 
 	{#if cambioPendiente}
 		<div class="aviso">

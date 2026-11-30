@@ -69,30 +69,41 @@
 						juego={ronda.juego}
 						estado={ronda.estado}
 						puntos={ronda.puntos}
+						racha={juego.racha}
 						fallos={ronda.intentos.filter((a) => a !== ronda.juego.año).length}
-					/>
+					>
+						<!-- abajo del nombre: los intentos y abajo la pista -->
+						<div class="info-ronda">
+							{#if ronda.estado === 'jugando' && juego.sesion}
+								<div class="fila-intento">
+									<p class="intento">Intento {ronda.intentos.length + 1} de {juego.intentosMax}</p>
+									{#if juego.sesion.hardcore}
+										<p class="temporizador" class:urgente={juego.tiempoRestante !== null && juego.tiempoRestante <= 5}>
+											⏱ {juego.tiempoRestante ?? 20}s
+										</p>
+									{/if}
+								</div>
+								{#if juego.costoProximaPista !== null}
+									<button class="btn-pista" onclick={() => juego.pedirPista()}>
+										Pedir pista <span>−{juego.costoProximaPista} pts</span>
+									</button>
+								{/if}
+							{/if}
+						</div>
+					</JuegoCard>
 				{/key}
 
 				<div class="estado" aria-live="polite">
 					{#if ronda.estado === 'jugando'}
-						<div class="fila-intento">
-							<p class="intento">Intento {ronda.intentos.length + 1} de {juego.intentosMax}</p>
-							{#if juego.sesion.hardcore}
-								<p class="temporizador" class:urgente={juego.tiempoRestante !== null && juego.tiempoRestante <= 5}>
-									⏱ {juego.tiempoRestante ?? 20}s
-								</p>
-							{/if}
-							{#if juego.ultimoError !== null}
-								{#key juego.ultimoError}
-									<p class="incorrecto">✗ Incorrecto, no es {juego.ultimoError}</p>
-								{/key}
-							{/if}
-							{#if juego.costoProximaPista !== null}
-								<button class="btn-pista" onclick={() => juego.pedirPista()}>
-									Pedir pista <span>−{juego.costoProximaPista} pts</span>
-								</button>
-							{/if}
-						</div>
+						{#if juego.ultimoError !== null}
+							{#key juego.ultimoError}
+								<div class="incorrecto">
+									<span class="cruz" aria-hidden="true">✗</span>
+									<span class="texto-incorrecto">Incorrecto</span>
+									<span class="no-es">no es <strong>{juego.ultimoError}</strong></span>
+								</div>
+							{/key}
+						{/if}
 						{#if juego.pistaActual}
 							{#key juego.pistaActual.texto}
 								<p class="ayuda" in:fly={{ y: 8, duration: 250 }}>

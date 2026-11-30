@@ -30,7 +30,7 @@ import {
  * @template T
  * @param {T[]} lista
  */
-function mezclar(lista) {
+export function mezclar(lista) {
 	const copia = [...lista];
 	for (let i = copia.length - 1; i > 0; i--) {
 		const j = Math.floor(Math.random() * (i + 1));
@@ -84,6 +84,8 @@ class EstadoJuego {
 	/** @type {string | null} */
 	nombre = $state(nombreGuardado());
 	cargando = $state(true);
+	// aciertos seguidos, sigue de una partida a otra hasta que falla
+	racha = $state(leer('racha', 0));
 	tiempoRestante = $state(/** @type {number | null} */ (null));
 	/** @type {Origen | null} */
 	origen = $state(null);
@@ -198,6 +200,7 @@ class EstadoJuego {
 		if (ronda.estado !== 'jugando') {
 			this.#detenerTemporizador();
 			this.#marcarFin(ronda);
+			this.#contarRacha(ronda);
 		}
 		this.#persistir();
 	}
@@ -261,6 +264,7 @@ class EstadoJuego {
 	borrarDatos() {
 		borrarTodo();
 		this.hardcore = false;
+		this.racha = 0;
 		this.nuevaPartida();
 	}
 
@@ -307,6 +311,12 @@ class EstadoJuego {
 		if (ronda.tiempo === undefined) ronda.tiempo = ronda.inicio ? Date.now() - ronda.inicio : 0;
 	}
 
+	/** @param {Ronda} ronda */
+	#contarRacha(ronda) {
+		this.racha = ronda.estado === 'acertado' ? this.racha + 1 : 0;
+		guardar('racha', this.racha);
+	}
+
 	#persistir() {
 		guardar('sesion', $state.snapshot(this.sesion));
 	}
@@ -327,6 +337,7 @@ class EstadoJuego {
 			if (!ronda || ronda.estado !== 'jugando') return;
 			ronda.estado = 'fallado';
 			this.#marcarFin(ronda);
+			this.#contarRacha(ronda);
 			this.#persistir();
 			this.#avanceProgramado = setTimeout(() => {
 				this.#avanceProgramado = null;

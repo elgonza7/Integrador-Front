@@ -4,16 +4,25 @@
 	import { fade } from 'svelte/transition';
 	import Portada from './base/Portada.svelte';
 	import Confetti from './base/Confetti.svelte';
+	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 
 	/**
 	 * @type {{
 	 *   juego: import('#lib/servicios/api.js').Juego,
 	 *   estado: import('#lib/juego/juego.svelte.js').Ronda['estado'],
 	 *   puntos?: number,
-	 *   fallos?: number
+	 *   fallos?: number,
+ *   racha?: number,
+ *   children?: import('svelte').Snippet
 	 * }}
 	 */
-	let { juego, estado, puntos = 0, fallos = 0 } = $props();
+	let { juego, estado, puntos = 0, fallos = 0, racha = 0, children } = $props();
+
+	// acerto sin errar: festejo grande
+	const primera = $derived(estado === 'acertado' && fallos === 0);
+	// cada 4 aciertos seguidos (4, 8, 12...) va el festejo mas grande
+	const rachaRedonda = $derived(estado === 'acertado' && racha > 0 && racha % 4 === 0);
+	const festejoGrande = $derived(primera || rachaRedonda);
 
 	const revelado = $derived(estado !== 'jugando');
 
@@ -31,6 +40,7 @@
 
 	function sacudir() {
 		errores++;
+		sonido.error();
 		marco?.animate(
 			[
 				{ transform: 'translateX(0)' },
@@ -52,20 +62,32 @@
 			const r = marco.getBoundingClientRect();
 			origen = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 			festejo = true;
+			sonido.acierto(fallos === 0);
+			if (racha >= 2) sonido.racha(racha);
 		}
 		fallosVistos = fallos;
 		estadoVisto = estado;
 	});
 </script>
 
-<figure class="juego-card" in:fade={{ duration: 250 }}>
-	<figcaption class="titulo" title={juego.nombre}>{juego.nombre}</figcaption>
+<article class="juego-card" in:fade={{ duration: 250 }}>
+	<!-- la racha va arriba del nombre. el lugar queda reservado asi el titulo no salta -->
+	<div class="lugar-racha">
+		{#if racha >= 2}
+			{#key racha}
+				<span class="racha" class:redonda={rachaRedonda}>🔥 Racha x{racha}</span>
+			{/key}
+		{/if}
+	</div>
+	<h2 class="titulo" title={juego.nombre}>{juego.nombre}</h2>
 	<!-- los juegos del admin o de respaldo no traen generos -->
 	{#if juego.generos?.length}
 		<ul class="generos" aria-label="Géneros">
 			{#each juego.generos as genero (genero)}<li>{genero}</li>{/each}
 		</ul>
 	{/if}
+	<!-- intentos y boton de pista, los pone la pagina -->
+	{@render children?.()}
 	<div class="marco" class:acierto={estado === 'acertado'} class:fallado={estado === 'fallado'} bind:this={marco}>
 		<Portada {juego}>
 			{#key errores}
@@ -83,9 +105,13 @@
 			{/if}
 		</Portada>
 		{#if estado === 'acertado' && puntos > 0}
-			<span class="puntos-flotantes" aria-hidden="true">+{puntos}</span>
+			<span class="puntos-flotantes" class:grande={festejoGrande} aria-hidden="true">+{puntos}</span>
 		{/if}
 	</div>
-</figure>
+</article>
 
-{#if festejo}<Confetti x={origen.x} y={origen.y} />{/if}
+{#if festejo}
+	<!-- a la primera: explosion grande y un flash. si no, unos pocos papelitos -->
+	<Confetti x={origen.x} y={origen.y} cantidad={rachaRedonda ? 320 : primera ? 220 : 45} fuerza={festejoGrande ? 1.5 : 0.8} />
+	{#if festejoGrande}<div class="flash" aria-hidden="true"></div>{/if}
+{/if}

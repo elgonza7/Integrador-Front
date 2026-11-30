@@ -22,3 +22,8 @@ export const PLATAFORMAS = [
 ];
 /** @type {Plataforma[]} */
 export const IDS_PLATAFORMAS = ['playstation', 'xbox', 'pc'];
+
+// online 1v1: al mejor de 3 rondas, 3 juegos por ronda
+export const JUEGOS_POR_RONDA = 3;
+export const RONDAS_PARA_GANAR = 2;
+export const MAX_RONDAS = 3;

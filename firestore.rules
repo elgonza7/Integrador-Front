@@ -76,6 +76,53 @@ service cloud.firestore {
         && partidaValida(tabla, uid) && (mejora() || soloNombre());
     }
 
+    // ---------- online 1v1: salas ----------
+
+    // el nombre tiene que ser el que ese jugador tiene registrado
+    function suNombre(uid) {
+      return get(/databases/$(database)/documents/jugadores/$(uid)).data.nombre;
+    }
+
+    // solo cambian estos campos
+    function soloCambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // salas/{codigo}: el host la crea, el invitado entra una vez y cada uno sube solo sus resultados
+    match /salas/{codigo} {
+      allow read: if logueado();
+      allow create: if logueado()
+        && codigo.matches('[A-Z0-9]{5}')
+        && request.resource.data.keys().hasOnly(['host', 'hostNombre', 'invitado', 'invitadoNombre', 'plataforma', 'estado', 'juegos', 'resHost', 'resInvitado', 'creada'])
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.hostNombre == suNombre(request.auth.uid)
+        && request.resource.data.invitado == null
+        && request.resource.data.estado == 'esperando'
+        && request.resource.data.juegos.size() == 0
+        && request.resource.data.resHost.size() == 0
+        && request.resource.data.resInvitado.size() == 0;
+      allow update: if logueado() && (
+        // el rival entra (solo si la sala esta vacia)
+        (resource.data.invitado == null
+          && request.auth.uid != resource.data.host
+          && soloCambia(['invitado', 'invitadoNombre'])
+          && request.resource.data.invitado == request.auth.uid
+          && request.resource.data.invitadoNombre == suNombre(request.auth.uid))
+        // el host elige plataforma, arranca y sube sus resultados
+        || (request.auth.uid == resource.data.host
+          && soloCambia(['plataforma', 'estado', 'juegos', 'resHost'])
+          && request.resource.data.plataforma in [null, 'playstation', 'xbox', 'pc']
+          && request.resource.data.estado in ['esperando', 'jugando']
+          && request.resource.data.juegos.size() <= 9
+          && request.resource.data.resHost.size() <= 9)
+        // el invitado sube sus resultados
+        || (request.auth.uid == resource.data.invitado
+          && soloCambia(['resInvitado'])
+          && request.resource.data.resInvitado.size() <= 9)
+      );
+      allow delete: if logueado() && request.auth.uid == resource.data.host;
+    }
+
     // ---------- admin: juegos y pistas ----------
 
     // juegos que carga el admin desde /admin. el uid es el del usuario de firebase authentication

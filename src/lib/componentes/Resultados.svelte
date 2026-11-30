@@ -5,6 +5,10 @@
 	import FormNombre from './base/FormNombre.svelte';
 	import { formatearTiempo, nombrePlataforma } from '#lib/utilidades/formato.js';
 	import { esMejor } from '#lib/servicios/ranking.js';
+	import { onMount } from 'svelte';
+	import Confetti from './base/Confetti.svelte';
+	import { leer, guardar } from '#lib/utilidades/storage.js';
+	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 
 	/**
 	 * @type {{
@@ -23,6 +27,22 @@
 	let { sesion, puntos, tiempo, nombre, estadoGuardado, mejorPuntaje, onPonerNombre, onGuardar, onNuevaPartida, onVerRanking } = $props();
 
 	let cambiandoNombre = $state(false);
+
+	// record de este navegador por ranking (plataforma + modo). si lo supera, festejo
+	/** @type {number | null} */
+	let recordAnterior = $state(null);
+	let nuevoRecord = $state(false);
+	onMount(() => {
+		const clave = 'record:' + sesion.plataforma + '-' + (sesion.hardcore ? 'hardcore' : 'normal');
+		const anterior = leer(clave, /** @type {number | null} */ (null));
+		recordAnterior = anterior;
+		// al recargar los puntos son iguales al record guardado, asi que no festeja de nuevo
+		if (puntos > 0 && (anterior === null || puntos > anterior)) {
+			guardar(clave, puntos);
+			nuevoRecord = true;
+			sonido.record();
+		}
+	});
 	const aciertos = $derived(sesion.rondas.filter((r) => r.estado === 'acertado').length);
 	const ranking = $derived(`${nombrePlataforma(sesion.plataforma)} ${sesion.hardcore ? 'Hardcore' : 'Normal'}`);
 	// si la partida guardada antes era mejor, el ranking se queda con aquella
@@ -32,8 +52,12 @@
 </script>
 
 <section class="resultados" in:fade={{ duration: 250 }}>
+	{#if nuevoRecord}
+		<p class="nuevo-record">🏆 ¡Nuevo récord!{#if recordAnterior !== null}<span>antes: {recordAnterior} pts</span>{/if}</p>
+		<Confetti x={innerWidth / 2} y={innerHeight * 0.3} cantidad={260} fuerza={1.5} />
+	{/if}
 	<p class="etiqueta">Partida terminada · {ranking}</p>
-	<p class="total">{puntos}<span>pts</span></p>
+	<p class="total" class:record={nuevoRecord}>{puntos}<span>pts</span></p>
 	<p class="resumen">Acertaste {aciertos} de {sesion.rondas.length} juegos en <strong>{formatearTiempo(tiempo)}</strong></p>
 
 	<ul class="lista lista-filas">

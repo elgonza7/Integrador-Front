@@ -91,3 +91,73 @@
 		margin-left: auto;
 	}
 }
+
+/* ---------- online 1v1 ---------- */
+.elegir-plataforma .online {
+	width: 100%;
+	margin-top: 2.25rem;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	animation: subir 0.35s ease both;
+	animation-delay: calc(var(--i) * 70ms);
+}
+
+.elegir-plataforma .separador {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	gap: 1rem;
+	color: var(--gris);
+	font-size: 0.8rem;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	margin-bottom: 1.25rem;
+}
+
+.elegir-plataforma .separador::before,
+.elegir-plataforma .separador::after {
+	content: '';
+	flex: 1;
+	height: 1px;
+	background: var(--linea);
+}
+
+.elegir-plataforma .online h3 {
+	margin: 0;
+	font-size: 1.3rem;
+}
+
+.elegir-plataforma .online .ayuda-plataforma {
+	margin: 0.4rem 0 1.1rem;
+}
+
+.elegir-plataforma .acciones-online {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.elegir-plataforma .crear {
+	text-decoration: none;
+}
+
+.elegir-plataforma .unirse {
+	display: flex;
+	gap: 0.5rem;
+}
+
+.elegir-plataforma .unirse .input {
+	width: 7.5rem;
+	text-transform: uppercase;
+	text-align: center;
+	letter-spacing: 0.2em;
+	font-weight: 700;
+}
+
+.elegir-plataforma .online .error-form {
+	margin-top: 0.6rem;
+}

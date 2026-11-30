@@ -112,7 +112,9 @@
 	color: var(--gris);
 }
 
-.cargando .spinner {
+.cargando .spinner,
+.estado-rival .spinner,
+.aviso-online .spinner {
 	width: 22px;
 	height: 22px;
 	border-radius: 50%;

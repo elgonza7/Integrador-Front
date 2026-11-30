@@ -73,9 +73,13 @@ const aFila = (d) => {
  */
 export async function obtenerRanking(plataforma, hardcore) {
 	const col = coleccion(plataforma, hardcore);
-	// mas puntos primero, y con los mismos puntos, el mas rapido
-	const snap = await getDocs(query(col, orderBy('puntos', 'desc'), orderBy('tiempo', 'asc'), limit(TOP)));
-	const top = snap.docs.map(aFila);
+	// pido por puntos nomas (asi no hace falta crear un indice compuesto en firebase)
+	// y el desempate por tiempo lo hago aca. traigo de mas por si hay empates en el corte
+	const snap = await getDocs(query(col, orderBy('puntos', 'desc'), limit(TOP * 10)));
+	const top = snap.docs
+		.map(aFila)
+		.sort((a, b) => b.puntos - a.puntos || a.tiempo - b.tiempo)
+		.slice(0, TOP);
 
 	const uid = await obtenerUid();
 	const miDoc = await getDoc(doc(col, uid));
@@ -83,11 +87,12 @@ export async function obtenerRanking(plataforma, hardcore) {
 
 	const yo = aFila(miDoc);
 	// mi posicion = los que tienen mas puntos + los que empatan pero fueron mas rapidos + 1
-	const [masPuntos, masRapidos] = await Promise.all([
+	const [masPuntos, empatados] = await Promise.all([
 		getCountFromServer(query(col, where('puntos', '>', yo.puntos))),
-		getCountFromServer(query(col, where('puntos', '==', yo.puntos), where('tiempo', '<', yo.tiempo)))
+		getDocs(query(col, where('puntos', '==', yo.puntos)))
 	]);
-	return { top, yo: { ...yo, posicion: masPuntos.data().count + masRapidos.data().count + 1 } };
+	const masRapidos = empatados.docs.filter((d) => d.data().tiempo < yo.tiempo).length;
+	return { top, yo: { ...yo, posicion: masPuntos.data().count + masRapidos + 1 } };
 }
 
 /**

@@ -1,6 +1,8 @@
 <script>
 	import './estilos/elegir-plataforma.css';
 	import { PLATAFORMAS } from '#lib/juego/constants.js';
+	import { goto } from '$app/navigation';
+	import { codigoValido, LARGO_CODIGO } from '#lib/servicios/salas.js';
 
 	/**
 	 * @type {{
@@ -10,6 +12,21 @@
 	 * }}
 	 */
 	let { hardcore, ultima, onElegir } = $props();
+
+	// online: unirse con el codigo que te pasaron
+	let codigo = $state('');
+	let errorCodigo = $state('');
+
+	/** @param {SubmitEvent} e */
+	function unirse(e) {
+		e.preventDefault();
+		const limpio = codigo.trim().toUpperCase();
+		if (!codigoValido(limpio)) {
+			errorCodigo = 'El código son ' + LARGO_CODIGO + ' letras o números.';
+			return;
+		}
+		goto('/sala/' + limpio);
+	}
 </script>
 
 <section class="elegir-plataforma">
@@ -45,5 +62,28 @@
 				{#if p.id === ultima}<span class="etiqueta-ultima">la última que jugaste</span>{/if}
 			</button>
 		{/each}
+	</div>
+
+	<!-- online 1v1 -->
+	<div class="online" style="--i: 3">
+		<div class="separador"><span>o jugá contra alguien</span></div>
+		<h3>Online 1 vs 1</h3>
+		<p class="ayuda-plataforma">Al mejor de 3 rondas, 3 juegos por ronda. Pasale el código o el link a tu rival.</p>
+		<div class="acciones-online">
+			<a class="btn-primario crear" href="/sala/nueva">Crear partida</a>
+			<form class="unirse" onsubmit={unirse}>
+				<input
+					class="input"
+					bind:value={codigo}
+					oninput={() => (errorCodigo = '')}
+					maxlength={LARGO_CODIGO}
+					placeholder="Código"
+					aria-label="Código de la sala"
+					autocomplete="off"
+				/>
+				<button class="btn-secundario" type="submit">Unirse</button>
+			</form>
+		</div>
+		{#if errorCodigo}<p class="error-form" role="alert">{errorCodigo}</p>{/if}
 	</div>
 </section>

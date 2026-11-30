@@ -160,7 +160,7 @@
 								{ronda.estado === 'acertado' ? `¡Correcto! +${ronda.puntos} pts` : `Era ${ronda.juego.año}`}
 							</p>
 							<button class="btn-primario" in:fade={{ delay: 150, duration: 200 }} onclick={() => sala.siguiente()}>
-								Siguiente →
+								Siguiente →{#if sala.avanceEn !== null}<span class="cuenta"> ({sala.avanceEn})</span>{/if}
 							</button>
 						{/if}
 					</div>
@@ -199,6 +199,7 @@
 				historial={sala.rivalUid ? historialCon(sala.rivalUid) : null}
 				quieroRevancha={sala.quieroRevancha}
 				quiereRevancha={sala.quiereRevancha}
+				errorRevancha={sala.errorRevancha}
 				onRevancha={() => sala.pedirRevancha()}
 				onSeguir={() => {}}
 			/>

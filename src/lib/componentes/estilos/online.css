@@ -773,3 +773,86 @@
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 }
+
+/* ---------- resultados mas compactos, asi no se hace eterna la pagina ---------- */
+.resultado-online {
+	max-width: 1040px;
+	padding: 0.75rem 0 2rem;
+	gap: 0.25rem;
+}
+
+.resultado-online .titular {
+	font-size: 1.6rem;
+	margin: 0;
+}
+
+.rondas-ganadas.grande {
+	font-size: 2.6rem;
+}
+
+/* en compu las rondas van una al lado de la otra */
+.resultado-online .detalle-rondas {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+	gap: 0.6rem;
+	margin: 0.75rem 0 0.25rem;
+}
+
+.ronda-detalle {
+	padding: 0.6rem 0.75rem 0.4rem;
+	border-radius: 14px;
+}
+
+.ronda-detalle header {
+	margin-bottom: 0.2rem;
+	gap: 0.5rem;
+}
+
+.ronda-detalle header .n,
+.ronda-detalle .marcador-ronda {
+	font-size: 0.95rem;
+}
+
+.ronda-detalle header .icono {
+	font-size: 0.75rem;
+	padding: 0.15rem 0.55rem;
+}
+
+.ronda-detalle .juego-jugado {
+	padding: 0.3rem 0;
+	gap: 0.4rem;
+}
+
+.ronda-detalle .cual .portada {
+	display: none;
+}
+
+.ronda-detalle .nombre-juego {
+	font-size: 0.82rem;
+}
+
+.ronda-detalle .año-juego {
+	font-size: 0.72rem;
+}
+
+.ronda-detalle .res {
+	padding: 0.2rem 0.25rem;
+	border-radius: 8px;
+}
+
+.ronda-detalle .res .como {
+	font-size: 0.72rem;
+}
+
+.ronda-detalle .res .cuanto {
+	font-size: 0.68rem;
+}
+
+.resultado-online .revancha {
+	margin-top: 0.5rem;
+}
+
+.cuenta {
+	opacity: 0.75;
+	font-variant-numeric: tabular-nums;
+}

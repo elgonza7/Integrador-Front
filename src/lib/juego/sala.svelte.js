@@ -17,6 +17,7 @@ import { IDS_PLATAFORMAS, INTENTOS_NORMAL, PUNTOS_POR_INTENTO, JUEGOS_POR_RONDA,
 
 // lo que dura el cartel de la plataforma al arrancar cada ronda (igual que la animacion de online.css)
 const ESPERA_CARTEL_MS = 1800;
+const SEGUNDOS_PARA_AVANZAR = 5;
 
 // todo lo de una partida online 1v1: la sala en vivo y el juego que estoy jugando yo
 export class SalaOnline {
@@ -40,6 +41,11 @@ export class SalaOnline {
 	// segundos que quedan para contestar el juego actual
 	/** @type {number | null} */
 	tiempoRestante = $state(null);
+	// cuando termina un juego pasa solo al siguiente en estos segundos
+	/** @type {number | null} */
+	avanceEn = $state(null);
+	// si fallo algo de la revancha
+	errorRevancha = $state('');
 
 	soyHost = $derived(!!this.sala && this.sala.host === this.uid);
 	// revancha: quien la pidio
@@ -99,6 +105,8 @@ export class SalaOnline {
 	#creandoRevancha = false;
 	/** @type {ReturnType<typeof setInterval> | null} */
 	#reloj = null;
+	/** @type {ReturnType<typeof setInterval> | null} */
+	#avance = null;
 
 	/**
 	 * entra a la sala del codigo, o crea una nueva si el codigo es 'nueva'
@@ -190,12 +198,17 @@ export class SalaOnline {
 			await avisarNuevaSala(this.codigo, nueva);
 		} catch (error) {
 			console.error('No se pudo armar la revancha:', error);
+			this.errorRevancha = 'No se pudo armar la sala de la revancha. ¿Están publicadas las reglas nuevas en Firestore?';
 			this.#creandoRevancha = false;
 		}
 	}
 
 	async pedirRevancha() {
-		await pedirRevanchaSala(this.codigo, this.soyHost).catch((e) => console.error('No se pudo pedir la revancha:', e));
+		this.errorRevancha = '';
+		await pedirRevanchaSala(this.codigo, this.soyHost).catch((e) => {
+			console.error('No se pudo pedir la revancha:', e);
+			this.errorRevancha = 'No se pudo pedir la revancha. ¿Están publicadas las reglas nuevas en Firestore?';
+		});
 	}
 
 	/** @param {Plataforma} plataforma */
@@ -295,10 +308,28 @@ export class SalaOnline {
 		r.tiempo = Math.min(TIEMPO_ONLINE_SEGUNDOS * 1000, Math.max(1, Date.now() - (r.inicio ?? Date.now())));
 		// lo subo al toque asi el rival ve como voy. intentos = cuantos años probo
 		this.misResultados = [...this.misResultados, { puntos: r.puntos, tiempo: r.tiempo, intentos: r.intentos.length }];
+		this.#avanzarSolo();
 		guardarResultados(this.codigo, this.soyHost, this.misResultados).catch((e) => console.error('No se pudo subir el resultado:', e));
 	}
 
+	// 5 segundos para ver como le fue y pasa solo, asi nadie se queda trabado
+	#avanzarSolo() {
+		this.#pararAvance();
+		this.avanceEn = SEGUNDOS_PARA_AVANZAR;
+		this.#avance = setInterval(() => {
+			this.avanceEn = (this.avanceEn ?? 1) - 1;
+			if (this.avanceEn <= 0) this.siguiente();
+		}, 1000);
+	}
+
+	#pararAvance() {
+		if (this.#avance !== null) clearInterval(this.#avance);
+		this.#avance = null;
+		this.avanceEn = null;
+	}
+
 	siguiente() {
+		this.#pararAvance();
 		this.juegoActual = null;
 		this.#prepararJuego();
 		this.#anotarSiTermino();
@@ -319,6 +350,7 @@ export class SalaOnline {
 
 	cerrar() {
 		this.#pararReloj();
+		this.#pararAvance();
 		this.#dejarDeEscuchar?.();
 		this.#dejarDeEscuchar = null;
 	}

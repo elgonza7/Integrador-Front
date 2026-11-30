@@ -22,7 +22,8 @@
 	 *   historial?: import('#lib/utilidades/rivales.js').Historial | null,
 	 *   quieroRevancha?: boolean,
 	 *   quiereRevancha?: boolean,
-	 *   onRevancha?: () => void,
+	 *   errorRevancha?: string,
+ *   onRevancha?: () => void,
 	 *   onSeguir: () => void
 	 * }}
 	 */
@@ -36,6 +37,7 @@
 		historial = null,
 		quieroRevancha = false,
 		quiereRevancha = false,
+		errorRevancha = '',
 		onRevancha,
 		onSeguir
 	} = $props();
@@ -136,6 +138,7 @@
 				{/if}
 			{/if}
 		</div>
+		{#if errorRevancha}<p class="error-form" role="alert">{errorRevancha}</p>{/if}
 		<a class="btn-link volver" href="/">Volver al inicio</a>
 	{:else}
 		<button class="btn-primario" onclick={onSeguir}>Siguiente ronda →</button>

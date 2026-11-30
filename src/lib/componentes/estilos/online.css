@@ -155,7 +155,8 @@
 	color: var(--texto);
 }
 
-.estado-rival .spinner {
+.estado-rival .spinner,
+.estado-revancha .spinner {
 	width: 18px;
 	height: 18px;
 	border-width: 2.5px;
@@ -302,7 +303,7 @@
 .resultado-online {
 	flex: 1;
 	width: 100%;
-	max-width: 480px;
+	max-width: 640px;
 	margin: 0 auto;
 	padding: 1.5rem 0 3rem;
 	display: flex;
@@ -357,53 +358,6 @@
 	gap: 0.5rem;
 }
 
-.detalle-rondas li {
-	display: grid;
-	grid-template-columns: 1fr auto auto auto 2rem;
-	align-items: center;
-	gap: 0.75rem;
-	padding: 0.6rem 1rem;
-	border-radius: 12px;
-	background: var(--superficie-2);
-	font-variant-numeric: tabular-nums;
-	animation: subir 0.35s ease both;
-	animation-delay: calc(var(--i) * 80ms);
-}
-
-.detalle-rondas .n {
-	text-align: left;
-	font-weight: 700;
-}
-
-.detalle-rondas .pts {
-	font-weight: 800;
-	min-width: 2.5rem;
-}
-
-.detalle-rondas .vs {
-	color: var(--gris);
-	font-size: 0.8rem;
-}
-
-.detalle-rondas li.gane {
-	background: var(--verde-claro);
-}
-
-.detalle-rondas li.gane .icono {
-	color: var(--verde);
-}
-
-.detalle-rondas li.perdi {
-	background: var(--rojo-claro);
-}
-
-.detalle-rondas li.perdi .icono {
-	color: var(--rojo);
-}
-
-.detalle-rondas .icono {
-	font-weight: 900;
-}
 
 .desempate {
 	margin: 0;
@@ -465,4 +419,357 @@
 
 .tablero.solo .centro {
 	padding-left: 0;
+}
+
+/* ---------- detalle de cada ronda ---------- */
+
+.ronda-detalle {
+	padding: 0.9rem 1rem 0.6rem;
+	border-radius: 18px;
+	background: var(--superficie);
+	border: 2px solid var(--linea);
+	box-shadow: var(--sombra);
+	text-align: left;
+	animation: subir 0.4s ease both;
+	animation-delay: calc(var(--i) * 90ms);
+}
+
+.ronda-detalle.gane {
+	border-color: var(--verde);
+}
+
+.ronda-detalle.perdi {
+	border-color: var(--rojo);
+}
+
+.ronda-detalle header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem;
+	margin-bottom: 0.4rem;
+}
+
+.ronda-detalle header .n {
+	white-space: nowrap;
+	font-weight: 900;
+	font-size: 1.1rem;
+}
+
+.ronda-detalle .marcador-ronda {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+	font-size: 1.1rem;
+}
+
+.ronda-detalle .marcador-ronda small {
+	color: var(--gris);
+	margin: 0 0.2rem;
+}
+
+.ronda-detalle header .icono {
+	margin-left: auto;
+	white-space: nowrap;
+	font-weight: 800;
+	font-size: 0.9rem;
+	padding: 0.25rem 0.7rem;
+	border-radius: 999px;
+	background: var(--superficie-2);
+}
+
+.ronda-detalle.gane header .icono {
+	background: var(--verde-claro);
+	color: var(--verde);
+}
+
+.ronda-detalle.perdi header .icono {
+	background: var(--rojo-claro);
+	color: var(--rojo);
+}
+
+/* 3 columnas: el juego, lo mio y lo del rival */
+.ronda-detalle .columnas,
+.ronda-detalle .juego-jugado {
+	display: grid;
+	grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+	gap: 0.6rem;
+	align-items: center;
+}
+
+.ronda-detalle .columnas .quien {
+	font-size: 0.75rem;
+	font-weight: 700;
+	color: var(--gris);
+	text-align: center;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ronda-detalle .juego-jugado {
+	padding: 0.5rem 0;
+	border-top: 1px solid var(--linea);
+}
+
+.ronda-detalle .cual {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-width: 0;
+}
+
+.ronda-detalle .cual > div {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.ronda-detalle .nombre-juego {
+	font-weight: 700;
+	font-size: 0.92rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ronda-detalle .año-juego {
+	font-size: 0.8rem;
+	color: var(--gris);
+}
+
+.ronda-detalle .res {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.1rem;
+	padding: 0.4rem 0.3rem;
+	border-radius: 10px;
+	background: var(--superficie-2);
+	text-align: center;
+}
+
+.ronda-detalle .res.ok {
+	background: var(--verde-claro);
+	color: var(--verde);
+}
+
+.ronda-detalle .res.mal {
+	background: var(--rojo-claro);
+	color: var(--rojo);
+}
+
+.ronda-detalle .res .como {
+	font-weight: 800;
+	font-size: 0.85rem;
+}
+
+.ronda-detalle .res .cuanto {
+	font-size: 0.75rem;
+	opacity: 0.85;
+	font-variant-numeric: tabular-nums;
+}
+
+.ronda-detalle .desempate {
+	margin: 0.3rem 0 0.2rem;
+}
+
+/* ---------- revancha ---------- */
+
+.revancha {
+	margin-top: 1rem;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.6rem;
+}
+
+.revancha .btn-primario {
+	margin-top: 0;
+	min-width: 12rem;
+}
+
+/* cuando el rival ya la pidio, el boton late para que se note */
+.revancha .btn-primario.latido {
+	animation: latir 1s ease-in-out infinite;
+}
+
+.estado-revancha {
+	margin: 0;
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	padding: 0.7rem 1.2rem;
+	border-radius: 999px;
+	background: var(--superficie-2);
+	color: var(--gris);
+	font-weight: 700;
+}
+
+.estado-revancha.listo {
+	color: var(--verde);
+}
+
+.pide-revancha {
+	margin: 0;
+	padding: 0.5rem 1rem;
+	border-radius: 999px;
+	background: var(--naranja-claro);
+	color: var(--naranja);
+	font-weight: 600;
+	animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes latir {
+	50% {
+		transform: scale(1.06);
+		box-shadow: 0 0 0 8px rgba(255, 107, 0, 0.2);
+	}
+}
+
+@media (max-width: 520px) {
+	.ronda-detalle {
+		padding: 0.75rem 0.7rem 0.5rem;
+	}
+	.ronda-detalle .columnas,
+	.ronda-detalle .juego-jugado {
+		grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+		gap: 0.4rem;
+	}
+	.ronda-detalle .cual .portada {
+		display: none;
+	}
+	.ronda-detalle .res .como {
+		font-size: 0.75rem;
+	}
+}
+
+/* ---------- plataformas por ronda ---------- */
+
+.marcador .ronda-n .plat {
+	color: var(--naranja);
+}
+
+/* cartel grande al empezar cada ronda: entra, se queda un ratito y se va solo */
+.intro-ronda {
+	position: fixed;
+	left: 50%;
+	top: 42%;
+	translate: -50% -50%;
+	z-index: 30;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 1.2rem 2.6rem;
+	border-radius: 24px;
+	background: var(--superficie);
+	border: 3px solid var(--naranja);
+	box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45), 0 0 40px rgba(255, 107, 0, 0.35);
+	pointer-events: none;
+	animation: intro-ronda 1.8s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.intro-ronda small {
+	font-size: 0.85rem;
+	font-weight: 800;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+	color: var(--gris);
+}
+
+.intro-ronda strong {
+	font-size: clamp(2rem, 8vw, 3.4rem);
+	font-weight: 900;
+	color: var(--naranja);
+	letter-spacing: -0.02em;
+}
+
+@keyframes intro-ronda {
+	0% {
+		opacity: 0;
+		scale: 0.6;
+	}
+	15%,
+	75% {
+		opacity: 1;
+		scale: 1;
+	}
+	100% {
+		opacity: 0;
+		scale: 0.95;
+	}
+}
+
+/* cartel de cuando entra el rival */
+.cartel-entro {
+	margin-top: 1.25rem;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.2rem;
+	padding: 0.9rem 1.6rem;
+	border-radius: 18px;
+	background: var(--verde-claro);
+	border: 2px solid var(--verde);
+	color: var(--verde);
+	animation:
+		pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1),
+		latir 1.4s ease-in-out 0.6s 3;
+}
+
+.cartel-entro strong {
+	font-size: 1.3rem;
+	font-weight: 900;
+}
+
+.cartel-entro span {
+	font-weight: 600;
+	color: var(--texto);
+}
+
+.sala-espera h3 + .ayuda-arranque {
+	margin: -0.5rem 0 0.9rem;
+}
+
+.orden-rondas {
+	list-style: none;
+	margin: 1rem 0 0;
+	padding: 0;
+	display: flex;
+	gap: 0.5rem;
+	flex-wrap: wrap;
+	justify-content: center;
+}
+
+.orden-rondas li {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 0.45rem 1rem;
+	border-radius: 12px;
+	background: var(--superficie-2);
+	font-weight: 800;
+	animation: subir 0.35s ease both;
+	animation-delay: calc(var(--i) * 80ms);
+}
+
+.orden-rondas li:first-child {
+	background: var(--naranja-claro);
+	color: var(--naranja);
+}
+
+.orden-rondas small {
+	font-size: 0.7rem;
+	font-weight: 700;
+	color: var(--gris);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.ronda-detalle .plat-ronda {
+	margin-left: 0.5rem;
+	font-size: 0.75rem;
+	font-weight: 800;
+	color: var(--naranja);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
 }

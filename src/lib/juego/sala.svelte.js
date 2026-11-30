@@ -1,18 +1,22 @@
 import { obtenerUid, obtenerMiNombre, elegirNombre, nombreGuardado } from '#lib/servicios/identidad.js';
-import { crearSala, unirseASala, escucharSala, elegirPlataformaSala, empezarSala, guardarResultados } from '#lib/servicios/salas.js';
+import { crearSala, unirseASala, escucharSala, elegirPlataformaSala, empezarSala, guardarResultados, pedirRevancha as pedirRevanchaSala, avisarNuevaSala } from '#lib/servicios/salas.js';
 import { obtenerJuegos } from '#lib/servicios/api.js';
 import { resumenPartido, totalRonda } from './online.js';
 import { mezclar, generarLinea } from './juego.svelte.js';
 import { anotarPartido, historialCon } from '#lib/utilidades/rivales.js';
 import { leer, guardar } from '#lib/utilidades/storage.js';
-import { INTENTOS_NORMAL, PUNTOS_POR_INTENTO, JUEGOS_POR_RONDA, MAX_RONDAS } from './constants.js';
+import { IDS_PLATAFORMAS, INTENTOS_NORMAL, PUNTOS_POR_INTENTO, JUEGOS_POR_RONDA, MAX_RONDAS, TIEMPO_ONLINE_SEGUNDOS } from './constants.js';
 
 /** @typedef {import('#lib/servicios/salas.js').Sala} Sala */
 /** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
 /** @typedef {import('./online.js').Resultado} Resultado */
 /** @typedef {import('./juego.svelte.js').Ronda} Ronda */
+/** @typedef {import('#lib/servicios/api.js').Juego} Juego */
 /** @typedef {'cargando' | 'sin-nombre' | 'no-existe' | 'llena' | 'error' | 'listo'} EstadoConexion */
 /** @typedef {'espera' | 'jugando' | 'esperando-rival' | 'resultado-ronda' | 'final'} Pantalla */
+
+// lo que dura el cartel de la plataforma al arrancar cada ronda (igual que la animacion de online.css)
+const ESPERA_CARTEL_MS = 1800;
 
 // todo lo de una partida online 1v1: la sala en vivo y el juego que estoy jugando yo
 export class SalaOnline {
@@ -33,8 +37,14 @@ export class SalaOnline {
 	juegoActual = $state(null);
 	// cuantos resultados de ronda ya vi (para mostrar el cartel de cada ronda una sola vez)
 	rondasVistas = $state(0);
+	// segundos que quedan para contestar el juego actual
+	/** @type {number | null} */
+	tiempoRestante = $state(null);
 
 	soyHost = $derived(!!this.sala && this.sala.host === this.uid);
+	// revancha: quien la pidio
+	quieroRevancha = $derived(!!this.sala && !!(this.soyHost ? this.sala.revanchaHost : this.sala.revanchaInvitado));
+	quiereRevancha = $derived(!!this.sala && !!(this.soyHost ? this.sala.revanchaInvitado : this.sala.revanchaHost));
 	rivalUid = $derived(this.sala ? (this.soyHost ? this.sala.invitado : this.sala.host) : null);
 	rivalNombre = $derived(this.sala ? (this.soyHost ? this.sala.invitadoNombre : this.sala.hostNombre) : null);
 	/** @type {Resultado[]} */
@@ -61,6 +71,9 @@ export class SalaOnline {
 		const t = totalRonda(this.susResultados, this.rondaActual);
 		return { jugados: t.jugados, puntos: t.puntos };
 	});
+	// la plataforma de la ronda que se esta jugando
+	/** @type {Plataforma | null} */
+	plataformaRonda = $derived(this.sala?.juegos[this.rondaActual * JUEGOS_POR_RONDA]?.plataforma ?? this.sala?.plataforma ?? null);
 	misPuntosRonda = $derived(totalRonda(this.misResultados, this.rondaActual).puntos);
 
 	/** @type {Pantalla} */
@@ -83,6 +96,9 @@ export class SalaOnline {
 	/** @type {(() => void) | null} */
 	#dejarDeEscuchar = null;
 	#arrancando = false;
+	#creandoRevancha = false;
+	/** @type {ReturnType<typeof setInterval> | null} */
+	#reloj = null;
 
 	/**
 	 * entra a la sala del codigo, o crea una nueva si el codigo es 'nueva'
@@ -155,6 +171,31 @@ export class SalaOnline {
 		if (this.soyHost && sala.estado === 'esperando' && sala.invitado && sala.plataforma) this.#arrancar(sala.plataforma);
 		if (sala.estado === 'jugando') this.#prepararJuego();
 		this.#anotarSiTermino();
+
+		// revancha: si los dos quieren, el host crea la sala nueva y los dos se van para alla
+		if (sala.nuevaSala) {
+			this.cerrar();
+			location.assign('/sala/' + sala.nuevaSala);
+			return;
+		}
+		if (this.soyHost && sala.revanchaHost && sala.revanchaInvitado) this.#crearRevancha(sala);
+	}
+
+	/** @param {Sala} sala */
+	async #crearRevancha(sala) {
+		if (this.#creandoRevancha || !this.nombre) return;
+		this.#creandoRevancha = true;
+		try {
+			const nueva = await crearSala(this.nombre, sala.plataforma);
+			await avisarNuevaSala(this.codigo, nueva);
+		} catch (error) {
+			console.error('No se pudo armar la revancha:', error);
+			this.#creandoRevancha = false;
+		}
+	}
+
+	async pedirRevancha() {
+		await pedirRevanchaSala(this.codigo, this.soyHost).catch((e) => console.error('No se pudo pedir la revancha:', e));
 	}
 
 	/** @param {Plataforma} plataforma */
@@ -163,11 +204,22 @@ export class SalaOnline {
 		this.#arrancando = true;
 		try {
 			const { juegos } = await obtenerJuegos();
-			// los del admin tienen la imagen en base64 y harian la sala muy pesada, esos no van
-			const pool = juegos.filter((j) => j.plataformas?.includes(plataforma) && (!j.imagen || j.imagen.startsWith('http')));
-			const elegidos = mezclar(pool)
-				.slice(0, JUEGOS_POR_RONDA * MAX_RONDAS)
-				.map((j) => ({ id: j.id, nombre: j.nombre, imagen: j.imagen, año: j.año, generos: j.generos ?? [], linea: generarLinea(j.año) }));
+			// la ronda 1 es de la plataforma que eligio el host y las otras dos de las que quedan
+			const orden = [plataforma, ...IDS_PLATAFORMAS.filter((p) => p !== plataforma)];
+			/** @type {Set<Juego['id']>} */
+			const usados = new Set();
+			const elegidos = orden.flatMap((p) => {
+				// los del admin tienen la imagen en base64 y harian la sala muy pesada, esos no van
+				const pool = juegos.filter(
+					(j) => j.plataformas?.includes(p) && !usados.has(j.id) && (!j.imagen || j.imagen.startsWith('http'))
+				);
+				return mezclar(pool)
+					.slice(0, JUEGOS_POR_RONDA)
+					.map((j) => {
+						usados.add(j.id);
+						return { id: j.id, nombre: j.nombre, imagen: j.imagen, año: j.año, generos: j.generos ?? [], linea: generarLinea(j.año), plataforma: p };
+					});
+			});
 			await empezarSala(this.codigo, elegidos);
 		} catch (error) {
 			console.error('No se pudo arrancar la partida:', error);
@@ -192,8 +244,34 @@ export class SalaOnline {
 			intentos: [],
 			estado: 'jugando',
 			puntos: 0,
-			inicio: Date.now()
+			// el primer juego de cada ronda espera a que se vaya el cartel grande de la plataforma
+			inicio: Date.now() + (this.indice % JUEGOS_POR_RONDA === 0 ? ESPERA_CARTEL_MS : 0)
 		};
+		this.#arrancarReloj(this.indice % JUEGOS_POR_RONDA === 0 ? ESPERA_CARTEL_MS : 0);
+	}
+
+	// 10 segundos por juego. si se acaba, cuenta como que no lo saco
+	/** @param {number} espera ms antes de que empiece a correr */
+	#arrancarReloj(espera = 0) {
+		this.#pararReloj();
+		const vence = Date.now() + espera + TIEMPO_ONLINE_SEGUNDOS * 1000;
+		this.tiempoRestante = TIEMPO_ONLINE_SEGUNDOS;
+		this.#reloj = setInterval(() => {
+			const quedan = Math.min(TIEMPO_ONLINE_SEGUNDOS, Math.max(0, Math.ceil((vence - Date.now()) / 1000)));
+			this.tiempoRestante = quedan;
+			if (quedan > 0) return;
+			this.#pararReloj();
+			const r = this.juegoActual;
+			if (r && r.estado === 'jugando') {
+				r.estado = 'fallado';
+				this.#terminarJuego(r);
+			}
+		}, 200);
+	}
+
+	#pararReloj() {
+		if (this.#reloj !== null) clearInterval(this.#reloj);
+		this.#reloj = null;
 	}
 
 	/** @param {number} año */
@@ -208,9 +286,15 @@ export class SalaOnline {
 			r.estado = 'fallado';
 		}
 		if (r.estado === 'jugando') return;
-		r.tiempo = Math.max(1, Date.now() - (r.inicio ?? Date.now()));
-		// lo subo al toque asi el rival ve como voy
-		this.misResultados = [...this.misResultados, { puntos: r.puntos, tiempo: r.tiempo }];
+		this.#terminarJuego(r);
+	}
+
+	/** @param {Ronda} r */
+	#terminarJuego(r) {
+		this.#pararReloj();
+		r.tiempo = Math.min(TIEMPO_ONLINE_SEGUNDOS * 1000, Math.max(1, Date.now() - (r.inicio ?? Date.now())));
+		// lo subo al toque asi el rival ve como voy. intentos = cuantos años probo
+		this.misResultados = [...this.misResultados, { puntos: r.puntos, tiempo: r.tiempo, intentos: r.intentos.length }];
 		guardarResultados(this.codigo, this.soyHost, this.misResultados).catch((e) => console.error('No se pudo subir el resultado:', e));
 	}
 
@@ -234,6 +318,7 @@ export class SalaOnline {
 	}
 
 	cerrar() {
+		this.#pararReloj();
 		this.#dejarDeEscuchar?.();
 		this.#dejarDeEscuchar = null;
 	}

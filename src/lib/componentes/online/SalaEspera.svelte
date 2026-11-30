@@ -20,6 +20,8 @@
 
 	const link = $derived(`${location.origin}/sala/${codigo}`);
 	const ultima = leer('plataforma', null);
+	// el orden de las rondas: la elegida primero y despues las otras dos
+	const orden = $derived(plataforma ? [plataforma, ...PLATAFORMAS.map((p) => p.id).filter((p) => p !== plataforma)] : []);
 	let copiado = $state('');
 
 	/** @param {string} texto @param {string} que */
@@ -62,7 +64,16 @@
 			{/if}
 		</div>
 
-		<h3>Elegí la plataforma</h3>
+		<!-- cuando entra el rival y todavia no hay plataforma, cartel bien visible -->
+		{#if rivalNombre && !plataforma}
+			<div class="cartel-entro">
+				<strong>¡{rivalNombre} ya entró!</strong>
+				<span>Elegí la plataforma para arrancar 👇</span>
+			</div>
+		{/if}
+
+		<h3>¿Con qué plataforma arranca?</h3>
+		<p class="ayuda-arranque">La ronda 1 es de la que elijas y las otras dos rondas de las que quedan.</p>
 		<div class="opciones mini-opciones">
 			{#each PLATAFORMAS as p, i (p.id)}
 				<button
@@ -78,6 +89,11 @@
 				</button>
 			{/each}
 		</div>
+		{#if orden.length}
+			<ol class="orden-rondas">
+				{#each orden as p, i (p)}<li style="--i: {i}"><small>Ronda {i + 1}</small>{nombrePlataforma(p)}</li>{/each}
+			</ol>
+		{/if}
 		<p class="ayuda-arranque">
 			{#if plataforma && rivalNombre}Arrancando…
 			{:else if plataforma}Cuando entre tu rival arranca solo.
@@ -88,7 +104,7 @@
 		<h2>Estás en la sala de <span class="naranja">{hostNombre}</span></h2>
 		<div class="estado-rival listo">
 			<span class="spinner"></span>
-			{#if plataforma}Va a ser en <strong>{nombrePlataforma(plataforma)}</strong>. Arrancando…
+			{#if plataforma}Arranca en <strong>{nombrePlataforma(plataforma)}</strong>, después las otras dos. Arrancando…
 			{:else}Esperando que {hostNombre} elija la plataforma…{/if}
 		</div>
 	{/if}

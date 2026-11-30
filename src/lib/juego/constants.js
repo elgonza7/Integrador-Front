@@ -27,3 +27,5 @@ export const IDS_PLATAFORMAS = ['playstation', 'xbox', 'pc'];
 export const JUEGOS_POR_RONDA = 3;
 export const RONDAS_PARA_GANAR = 2;
 export const MAX_RONDAS = 3;
+// online: segundos para contestar cada juego
+export const TIEMPO_ONLINE_SEGUNDOS = 10;

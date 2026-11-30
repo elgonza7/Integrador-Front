@@ -36,12 +36,18 @@
 
 	// las rondas cerradas vistas desde mi lado
 	const rondasMias = $derived(
-		sala.resumen.rondas.map((r) => ({
+		sala.resumen.rondas.map((r, i) => ({
 			mios: sala.soyHost ? r.puntosHost : r.puntosInvitado,
 			suyos: sala.soyHost ? r.puntosInvitado : r.puntosHost,
 			miTiempo: sala.soyHost ? r.tiempoHost : r.tiempoInvitado,
 			suTiempo: sala.soyHost ? r.tiempoInvitado : r.tiempoHost,
-			gane: r.ganador === 'empate' ? null : r.ganador === sala.yo
+			gane: r.ganador === 'empate' ? null : r.ganador === sala.yo,
+			// los 3 juegos de la ronda con lo que hizo cada uno
+			juegos: (sala.sala?.juegos ?? []).slice(i * JUEGOS_POR_RONDA, (i + 1) * JUEGOS_POR_RONDA).map((juego, k) => ({
+				juego,
+				mio: sala.misResultados[i * JUEGOS_POR_RONDA + k],
+				suyo: sala.susResultados[i * JUEGOS_POR_RONDA + k]
+			}))
 		}))
 	);
 	// el juego actual dentro de la ronda (1, 2 o 3)
@@ -52,7 +58,7 @@
 	<header class="cabecera">
 		<a class="logo" href="/">¿En qué <span>año</span>?</a>
 		<div class="acciones">
-			{#if sala.sala?.plataforma}<span class="badge plataforma">{nombrePlataforma(sala.sala.plataforma)}</span>{/if}
+			{#if sala.plataformaRonda}<span class="badge plataforma">{nombrePlataforma(sala.plataformaRonda)}</span>{/if}
 			<span class="badge">Online</span>
 			<a class="btn-texto" href="/">Salir</a>
 		</div>
@@ -100,6 +106,7 @@
 			misGanadas={sala.misGanadas}
 			susGanadas={sala.susGanadas}
 			ronda={sala.rondaActual}
+			plataforma={sala.plataformaRonda}
 			misPuntos={sala.misPuntosRonda}
 			{misJugados}
 			rivalPuntos={sala.progresoRival.puntos}
@@ -108,6 +115,15 @@
 		{/if}
 
 		{#if sala.pantalla === 'jugando' && ronda}
+			<!-- al arrancar cada ronda, cartel grande con la plataforma -->
+			{#key sala.rondaActual}
+				{#if sala.plataformaRonda}
+					<div class="intro-ronda" aria-live="polite">
+						<small>Ronda {sala.rondaActual + 1}</small>
+						<strong>{nombrePlataforma(sala.plataformaRonda)}</strong>
+					</div>
+				{/if}
+			{/key}
 			<main class="tablero solo">
 				<section class="centro">
 					{#key ronda.juego.id}
@@ -121,6 +137,7 @@
 								{#if ronda.estado === 'jugando'}
 									<div class="fila-intento">
 										<p class="intento">Juego {misJugados + 1} de {JUEGOS_POR_RONDA} · Intento {ronda.intentos.length + 1} de {INTENTOS_NORMAL}</p>
+										<p class="temporizador" class:urgente={sala.tiempoRestante !== null && sala.tiempoRestante <= 3}>⏱ {sala.tiempoRestante ?? 10}s</p>
 									</div>
 								{/if}
 							</div>
@@ -180,6 +197,9 @@
 				misGanadas={sala.misGanadas}
 				susGanadas={sala.susGanadas}
 				historial={sala.rivalUid ? historialCon(sala.rivalUid) : null}
+				quieroRevancha={sala.quieroRevancha}
+				quiereRevancha={sala.quiereRevancha}
+				onRevancha={() => sala.pedirRevancha()}
 				onSeguir={() => {}}
 			/>
 		{:else}

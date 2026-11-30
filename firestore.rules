@@ -1,0 +1,170 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- jugadores y nombres unicos ----------
+
+    // cada navegador entra como usuario anonimo de firebase authentication (sin registrarse)
+    function logueado() {
+      return request.auth != null;
+    }
+
+    // de 2 a 20 letras (con tildes y ñ), numeros, espacios, punto, guion o guion bajo
+    function nombreValido(nombre) {
+      return nombre is string && nombre.matches('[A-Za-z0-9ÁÉÍÓÚÜÑáéíóúüñ _.-]{2,20}');
+    }
+
+    // nombres/{nombre en minuscula} -> { uid, nombre }: el nombre ya tiene dueño y nadie mas lo puede tomar
+    match /nombres/{clave} {
+      allow read: if true;
+      allow create: if logueado()
+        && request.resource.data.keys().hasOnly(['uid', 'nombre'])
+        && request.resource.data.uid == request.auth.uid
+        && nombreValido(request.resource.data.nombre)
+        && clave == request.resource.data.nombre.lower();
+      // solo el dueño puede cambiarle mayusculas o liberarlo
+      allow update: if logueado() && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'nombre'])
+        && request.resource.data.uid == request.auth.uid
+        && nombreValido(request.resource.data.nombre)
+        && clave == request.resource.data.nombre.lower();
+      allow delete: if logueado() && resource.data.uid == request.auth.uid;
+    }
+
+    // jugadores/{uid} -> { nombre }: solo con un nombre que ese jugador tenga reservado
+    match /jugadores/{uid} {
+      allow read: if true;
+      allow create, update: if logueado() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nombre'])
+        && nombreValido(request.resource.data.nombre)
+        && getAfter(/databases/$(database)/documents/nombres/$(request.resource.data.nombre.lower())).data.uid == uid;
+    }
+
+    // ---------- rankings: plataforma x modo, desempate por tiempo ----------
+
+    // nombre = el registrado, puntos hasta 400 (normal) u 800 (hardcore), tiempo entre 1 s y 1 h (en ms)
+    function partidaValida(tabla, uid) {
+      let d = request.resource.data;
+      let maximo = tabla.matches('.*-hardcore') ? 800 : 400;
+      return d.keys().hasOnly(['nombre', 'puntos', 'tiempo'])
+        && d.keys().hasAll(['nombre', 'puntos', 'tiempo'])
+        && d.nombre == get(/databases/$(database)/documents/jugadores/$(uid)).data.nombre
+        && d.puntos is int && d.puntos >= 0 && d.puntos <= maximo
+        && d.tiempo is int && d.tiempo >= 1000 && d.tiempo <= 3600000;
+    }
+
+    // mas puntos, o los mismos puntos en menos tiempo
+    function mejora() {
+      let nueva = request.resource.data;
+      let vieja = resource.data;
+      return nueva.puntos > vieja.puntos || (nueva.puntos == vieja.puntos && nueva.tiempo < vieja.tiempo);
+    }
+
+    // misma partida, solo cambio el nombre (cuando el jugador se renombra)
+    function soloNombre() {
+      return request.resource.data.puntos == resource.data.puntos && request.resource.data.tiempo == resource.data.tiempo;
+    }
+
+    // rankings/{plataforma-modo}/puntajes/{uid}: cada jugador escribe solo su fila
+    match /rankings/{tabla}/puntajes/{uid} {
+      allow read: if true;
+      allow create: if logueado() && request.auth.uid == uid
+        && tabla in ['playstation-normal', 'playstation-hardcore', 'xbox-normal', 'xbox-hardcore', 'pc-normal', 'pc-hardcore']
+        && partidaValida(tabla, uid);
+      allow update: if logueado() && request.auth.uid == uid
+        && partidaValida(tabla, uid) && (mejora() || soloNombre());
+    }
+
+    // ---------- online 1v1: salas ----------
+
+    // el nombre tiene que ser el que ese jugador tiene registrado
+    function suNombre(uid) {
+      return get(/databases/$(database)/documents/jugadores/$(uid)).data.nombre;
+    }
+
+    // solo cambian estos campos
+    function soloCambia(campos) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(campos);
+    }
+
+    // salas/{codigo}: el host la crea, el invitado entra una vez y cada uno sube solo sus resultados
+    match /salas/{codigo} {
+      allow read: if logueado();
+      allow create: if logueado()
+        && codigo.matches('[A-Z0-9]{5}')
+        && request.resource.data.keys().hasOnly(['host', 'hostNombre', 'invitado', 'invitadoNombre', 'plataforma', 'estado', 'juegos', 'resHost', 'resInvitado', 'creada'])
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.hostNombre == suNombre(request.auth.uid)
+        && request.resource.data.invitado == null
+        && request.resource.data.estado == 'esperando'
+        && request.resource.data.plataforma in [null, 'playstation', 'xbox', 'pc']
+        && request.resource.data.juegos.size() == 0
+        && request.resource.data.resHost.size() == 0
+        && request.resource.data.resInvitado.size() == 0;
+      allow update: if logueado() && (
+        // el rival entra (solo si la sala esta vacia)
+        (resource.data.invitado == null
+          && request.auth.uid != resource.data.host
+          && soloCambia(['invitado', 'invitadoNombre'])
+          && request.resource.data.invitado == request.auth.uid
+          && request.resource.data.invitadoNombre == suNombre(request.auth.uid))
+        // el host elige plataforma, arranca, sube sus resultados y arma la revancha
+        || (request.auth.uid == resource.data.host
+          && soloCambia(['plataforma', 'estado', 'juegos', 'resHost', 'revanchaHost', 'nuevaSala'])
+          && request.resource.data.plataforma in [null, 'playstation', 'xbox', 'pc']
+          && request.resource.data.estado in ['esperando', 'jugando']
+          && request.resource.data.juegos.size() <= 9
+          && request.resource.data.resHost.size() <= 9)
+        // el invitado sube sus resultados y pide revancha
+        || (request.auth.uid == resource.data.invitado
+          && soloCambia(['resInvitado', 'revanchaInvitado'])
+          && request.resource.data.resInvitado.size() <= 9)
+      );
+      allow delete: if logueado() && request.auth.uid == resource.data.host;
+    }
+
+    // ---------- admin: juegos y pistas ----------
+
+    // juegos que carga el admin desde /admin. el uid es el del usuario de firebase authentication
+    function esAdmin() {
+      return request.auth != null && request.auth.uid == 'FbUm1gU8BdMygok9PTAtmKv479H3';
+    }
+
+    // nombre de 1 a 80 letras, año entre 2000 y 2026, de 1 a 3 plataformas, imagen en base64 de menos de 300 KB o null
+    function juegoValido() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['nombre', 'año', 'imagen', 'plataformas'])
+        && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
+        && d['año'] is int && d['año'] >= 2000 && d['año'] <= 2026
+        && d.plataformas is list && d.plataformas.size() > 0 && d.plataformas.size() <= 3
+        && d.plataformas.hasOnly(['playstation', 'xbox', 'pc'])
+        && (d.imagen == null || (d.imagen is string && d.imagen.size() < 300000
+            && d.imagen.matches('data:image/(webp|jpeg|png);base64,.*')));
+    }
+
+    // cualquiera puede leer (el juego los necesita), solo el admin escribe y borra
+    match /juegos/{id} {
+      allow read: if true;
+      allow create, update: if esAdmin() && juegoValido();
+      allow delete: if esAdmin();
+    }
+
+    // las 3 pistas de un año, cada una de 1 a 250 letras
+    function pistasValidas() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['capciosa', 'medio', 'regalada'])
+        && d.keys().hasAll(['capciosa', 'medio', 'regalada'])
+        && d.capciosa is string && d.capciosa.size() > 0 && d.capciosa.size() <= 250
+        && d.medio is string && d.medio.size() > 0 && d.medio.size() <= 250
+        && d.regalada is string && d.regalada.size() > 0 && d.regalada.size() <= 250;
+    }
+
+    // un documento por año: el id tiene que ser un año entre 2000 y 2026
+    match /pistas/{id} {
+      allow read: if true;
+      allow create, update: if esAdmin() && id.matches('20(0[0-9]|1[0-9]|2[0-6])') && pistasValidas();
+      allow delete: if esAdmin();
+    }
+  }
+}

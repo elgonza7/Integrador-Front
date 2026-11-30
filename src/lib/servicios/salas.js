@@ -4,7 +4,7 @@ import { obtenerUid } from './identidad.js';
 
 /** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
 /** @typedef {import('#lib/juego/online.js').Resultado} Resultado */
-/** @typedef {{ id: number | string, nombre: string, imagen: string | null, año: number, generos: string[], linea: number[] }} JuegoSala */
+/** @typedef {{ id: number | string, nombre: string, imagen: string | null, año: number, generos: string[], linea: number[], plataforma?: Plataforma }} JuegoSala */
 /**
  * @typedef {{
  *   host: string, hostNombre: string,
@@ -12,7 +12,8 @@ import { obtenerUid } from './identidad.js';
  *   plataforma: Plataforma | null,
  *   estado: 'esperando' | 'jugando',
  *   juegos: JuegoSala[],
- *   resHost: Resultado[], resInvitado: Resultado[]
+ *   resHost: Resultado[], resInvitado: Resultado[],
+ *   revanchaHost?: boolean, revanchaInvitado?: boolean, nuevaSala?: string
  * }} Sala
  */
 
@@ -33,9 +34,10 @@ export const codigoValido = (codigo) => codigo.length === LARGO_CODIGO && [...co
 /**
  * crea una sala vacia con este jugador como host
  * @param {string} nombre
+ * @param {Plataforma | null} [plataforma] en la revancha ya viene elegida
  * @returns {Promise<string>} el codigo
  */
-export async function crearSala(nombre) {
+export async function crearSala(nombre, plataforma = null) {
 	const uid = await obtenerUid();
 	// pruebo codigos hasta encontrar uno libre (casi siempre el primero)
 	for (let i = 0; i < 5; i++) {
@@ -46,7 +48,7 @@ export async function crearSala(nombre) {
 			hostNombre: nombre,
 			invitado: null,
 			invitadoNombre: null,
-			plataforma: null,
+			plataforma,
 			estado: 'esperando',
 			juegos: [],
 			resHost: [],
@@ -88,6 +90,12 @@ export const elegirPlataformaSala = (codigo, plataforma) => updateDoc(ref(codigo
 
 /** el host arranca: guarda los juegos para los dos @param {string} codigo @param {JuegoSala[]} juegos */
 export const empezarSala = (codigo, juegos) => updateDoc(ref(codigo), { juegos, estado: 'jugando' });
+
+/** @param {string} codigo @param {boolean} soyHost */
+export const pedirRevancha = (codigo, soyHost) => updateDoc(ref(codigo), soyHost ? { revanchaHost: true } : { revanchaInvitado: true });
+
+/** el host avisa a donde se van los dos @param {string} codigo @param {string} nueva */
+export const avisarNuevaSala = (codigo, nueva) => updateDoc(ref(codigo), { nuevaSala: nueva });
 
 /** @param {string} codigo @param {boolean} soyHost @param {Resultado[]} resultados */
 export const guardarResultados = (codigo, soyHost, resultados) =>

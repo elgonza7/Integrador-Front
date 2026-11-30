@@ -3,6 +3,7 @@
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import { JUEGOS_POR_RONDA } from '#lib/juego/constants.js';
+	import { nombrePlataforma } from '#lib/utilidades/formato.js';
 
 	// arriba del juego: rondas ganadas de cada uno y como va el rival en esta ronda (en vivo)
 	/**
@@ -12,13 +13,14 @@
 	 *   misGanadas: number,
 	 *   susGanadas: number,
 	 *   ronda: number,
+ *   plataforma: import('#lib/juego/constants.js').Plataforma | null,
 	 *   misPuntos: number,
 	 *   misJugados: number,
 	 *   rivalPuntos: number,
 	 *   rivalJugados: number
 	 * }}
 	 */
-	let { yo, rival, misGanadas, susGanadas, ronda, misPuntos, misJugados, rivalPuntos, rivalJugados } = $props();
+	let { yo, rival, misGanadas, susGanadas, ronda, plataforma, misPuntos, misJugados, rivalPuntos, rivalJugados } = $props();
 
 	const mios = Tween.of(() => misPuntos, { duration: 500, easing: cubicOut });
 	const suyos = Tween.of(() => rivalPuntos, { duration: 500, easing: cubicOut });
@@ -34,7 +36,7 @@
 	</div>
 
 	<div class="centro-marcador">
-		<span class="ronda-n">Ronda {ronda + 1}</span>
+		<span class="ronda-n">Ronda {ronda + 1}{#if plataforma} · <b class="plat">{nombrePlataforma(plataforma)}</b>{/if}</span>
 		<span class="rondas-ganadas">
 			{#key misGanadas}<b class="mio">{misGanadas}</b>{/key}
 			<span>–</span>

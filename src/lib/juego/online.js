@@ -1,6 +1,6 @@
 import { JUEGOS_POR_RONDA, RONDAS_PARA_GANAR, MAX_RONDAS } from './constants.js';
 
-/** @typedef {{ puntos: number, tiempo: number }} Resultado */
+/** @typedef {{ puntos: number, tiempo: number, intentos?: number }} Resultado */
 /** @typedef {'host' | 'invitado' | 'empate'} Lado */
 /** @typedef {{ puntosHost: number, puntosInvitado: number, tiempoHost: number, tiempoInvitado: number, ganador: Lado }} RondaJugada */
 

@@ -20,7 +20,7 @@
 			aria-label={descartado ? `${año}, descartado` : String(año)}
 			onclick={() => onElegir(año)}
 		>
-			<span class="palito" aria-hidden="true"></span>
+			<span class="punto" aria-hidden="true"></span>
 			<span class="año">{año}</span>
 		</button>
 	{/each}

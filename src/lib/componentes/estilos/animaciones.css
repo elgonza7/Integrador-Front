@@ -12,8 +12,8 @@
 .acciones-fila button,
 .btn-pista {
 	transition:
-		transform 0.18s ease,
-		box-shadow 0.18s ease,
+		transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 0.25s cubic-bezier(0.22, 1, 0.36, 1),
 		background 0.15s,
 		color 0.15s,
 		border-color 0.15s;
@@ -35,7 +35,7 @@
 .tabla-juegos li,
 .tabla-pistas li {
 	transition:
-		transform 0.18s ease,
+		transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
 		background 0.18s;
 }
 
@@ -55,12 +55,6 @@
 
 .cabecera .logo span {
 	display: inline-block;
-}
-
-.juego-card .portada img {
-	transition:
-		transform 0.4s ease,
-		filter 0.4s ease;
 }
 
 @media (hover: hover) {
@@ -89,22 +83,15 @@
 		transform: scale(1.1);
 	}
 
-	/* la fila se corre un poquito y se marca */
+	/* la fila solo se marca, sin moverse */
 	.lista-filas li:hover,
 	.tabla-juegos li:hover,
 	.tabla-pistas li:hover {
-		transform: translateX(3px);
-		background: var(--naranja-claro);
+		background: var(--superficie-2);
 	}
 
 	.lista-filas li:hover .portada.mini {
-		transform: scale(1.08) rotate(-2deg);
-	}
-
-	/* la tapa del juego hace un zoom muy chico */
-	.juego-card .portada:hover img {
-		transform: scale(1.04);
-		filter: saturate(1.1);
+		transform: scale(1.06);
 	}
 
 	.juego-card .generos li:hover,
@@ -117,20 +104,12 @@
 		border-color: var(--naranja);
 	}
 
-	.switch:hover span {
-		transform: scale(1.1);
-	}
-
-	.switch.on:hover span {
-		transform: translateX(22px) scale(1.1);
-	}
-
 	.input:hover:not(:focus) {
 		border-color: var(--gris);
 	}
 
 	/* el "año" del logo se mueve un poco */
 	.cabecera .logo:hover span {
-		transform: rotate(-6deg) scale(1.08);
+		transform: translateY(-2px);
 	}
 }

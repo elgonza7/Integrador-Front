@@ -13,18 +13,19 @@
 
 /* maximo 2 lineas, si el nombre es mas largo se corta con ... */
 .juego-card .titulo {
-	font-size: 1.25rem;
-	font-weight: 600;
+	font-size: 1.7rem;
+	font-weight: 800;
+	letter-spacing: -0.02em;
 	text-align: center;
-	line-height: 1.3;
-	max-width: 320px;
+	line-height: 1.2;
+	max-width: 520px;
 	display: -webkit-box;
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 	line-clamp: 2;
 	overflow: hidden;
 	/* siempre reservo las 2 lineas, asi un nombre corto o largo no cambia el alto */
-	min-height: 2.6em;
+	min-height: 2.4em;
 }
 
 /* el marco agarra todo el espacio libre y es un container: mide ese lugar
@@ -42,7 +43,7 @@
 }
 
 /* la tapa entra subiendo y creciendo un poco con cada juego nuevo
-   va en .portada y no en .marco para no pisarse con la animacion de temblar.
+   va en .portada y no en .marco para no pisarse con el sacudon del error.
    tambien es container para que el cartel del año se achique con ella (unidad cqi) */
 .juego-card .portada {
 	height: min(100cqh, 133.33cqw, 374px);
@@ -50,9 +51,6 @@
 	animation: entrar-carta 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.juego-card .marco.temblando {
-	animation: temblar 0.4s ease;
-}
 
 .juego-card .año {
 	position: absolute;
@@ -75,27 +73,16 @@
 	}
 }
 
-@keyframes temblar {
-	20%,
-	60% {
-		transform: translateX(-8px) rotate(-1deg);
-	}
-	40%,
-	80% {
-		transform: translateX(8px) rotate(1deg);
-	}
-}
-
 @media (max-width: 720px) {
 	.juego-card .titulo {
-		font-size: 1.05rem;
+		font-size: 1.3rem;
 	}
 }
 
 /* celular acostado: titulo mas chico para dejarle alto a la tapa */
 @media (orientation: landscape) and (max-height: 520px) {
 	.juego-card .titulo {
-		font-size: 0.95rem;
+		font-size: 1.1rem;
 	}
 }
 
@@ -131,5 +118,155 @@
 	.juego-card .generos li {
 		font-size: 0.65rem;
 		padding: 0.25rem 0.5rem;
+	}
+}
+
+/* ---------- acierto y error ---------- */
+
+.juego-card .marco {
+	position: relative;
+}
+
+.juego-card .portada {
+	transition: box-shadow 0.35s ease;
+}
+
+/* acerto: borde verde que queda */
+.juego-card .marco.acierto .portada {
+	box-shadow:
+		0 0 0 4px var(--verde),
+		0 0 36px color-mix(in srgb, var(--verde) 55%, transparent);
+	animation: festejar 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* perdio la ronda: borde rojo que queda */
+.juego-card .marco.fallado .portada {
+	box-shadow:
+		0 0 0 4px var(--rojo),
+		0 0 30px color-mix(in srgb, var(--rojo) 45%, transparent);
+}
+
+/* brillo rojo por dentro de la tapa que aparece y se va con cada error */
+.juego-card .brillo-rojo,
+.juego-card .brillo-verde {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+.juego-card .brillo-rojo {
+	box-shadow:
+		inset 0 0 0 4px #e5484d,
+		inset 0 0 60px rgba(229, 72, 77, 0.75);
+	background: rgba(229, 72, 77, 0.18);
+	animation: brillar 1.2s ease both;
+}
+
+.juego-card .brillo-verde {
+	background: linear-gradient(to top, rgba(22, 163, 74, 0.45), transparent 55%);
+	animation: aparecer 0.4s ease;
+}
+
+/* el cartel tipo sello: entra grande y golpea */
+.juego-card .sello {
+	position: absolute;
+	left: 50%;
+	bottom: 14%;
+	translate: -50% 0;
+	rotate: -8deg;
+	padding: 0.15em 0.55em;
+	border: 3px solid currentColor;
+	border-radius: 10px;
+	font-size: clamp(1rem, 15cqi, 2.2rem);
+	font-weight: 900;
+	letter-spacing: 0.06em;
+	white-space: nowrap;
+	background: rgba(0, 0, 0, 0.55);
+	backdrop-filter: blur(2px);
+	pointer-events: none;
+}
+
+.juego-card .sello.wrong {
+	color: #ff5a5f;
+	animation: sellar-y-salir 1.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.juego-card .sello.correcto {
+	color: #4ade80;
+	font-size: clamp(0.9rem, 12cqi, 1.8rem);
+	animation: sellar 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* los puntos que gano suben flotando desde la tapa */
+.juego-card .puntos-flotantes {
+	position: absolute;
+	left: 50%;
+	top: 30%;
+	translate: -50% 0;
+	font-size: 2rem;
+	font-weight: 900;
+	color: var(--naranja);
+	text-shadow: 0 4px 18px rgba(255, 107, 0, 0.5);
+	pointer-events: none;
+	animation: flotar 1.4s ease-out both;
+}
+
+@keyframes festejar {
+	40% {
+		transform: scale(1.04);
+	}
+}
+
+@keyframes brillar {
+	0% {
+		opacity: 0;
+	}
+	15% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+	}
+}
+
+@keyframes sellar {
+	from {
+		opacity: 0;
+		scale: 2.2;
+	}
+}
+
+@keyframes sellar-y-salir {
+	0% {
+		opacity: 0;
+		scale: 2.2;
+	}
+	18% {
+		opacity: 1;
+		scale: 1;
+	}
+	75% {
+		opacity: 1;
+		scale: 1;
+	}
+	100% {
+		opacity: 0;
+		scale: 0.9;
+	}
+}
+
+@keyframes flotar {
+	0% {
+		opacity: 0;
+		transform: translateY(20px) scale(0.6);
+	}
+	20% {
+		opacity: 1;
+		transform: translateY(0) scale(1.1);
+	}
+	100% {
+		opacity: 0;
+		transform: translateY(-70px) scale(1);
 	}
 }

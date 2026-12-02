@@ -369,3 +369,76 @@
 		font-size: 1.1rem;
 	}
 }
+
+/* entrada mas linda: la tapa llega girando como una carta y le pasa un brillo */
+.juego-card .portada {
+	animation: llegar-carta 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+	perspective: 800px;
+}
+.juego-card .portada::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+	background-size: 250% 100%;
+	background-position: 150% 0;
+	animation: barrido 0.9s 0.45s ease-out both;
+}
+.juego-card .titulo,
+.juego-card .generos {
+	animation: subir-texto 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.juego-card .generos {
+	animation-delay: 0.08s;
+}
+@keyframes llegar-carta {
+	0% {
+		opacity: 0;
+		transform: translateY(40px) rotateY(-70deg) scale(0.8);
+		filter: blur(6px);
+	}
+	60% {
+		opacity: 1;
+		transform: translateY(-6px) rotateY(8deg) scale(1.03);
+		filter: blur(0);
+	}
+	100% {
+		transform: none;
+	}
+}
+@keyframes barrido {
+	from {
+		background-position: 150% 0;
+	}
+	to {
+		background-position: -50% 0;
+	}
+}
+@keyframes subir-texto {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+}
+
+/* pantallas bajitas (notebook): todo lo demas mas chico y la tapa grande */
+@media (max-height: 760px) and (min-width: 721px) {
+	.juego-card {
+		gap: 0.35rem;
+	}
+	.juego-card .titulo {
+		font-size: 1.35rem;
+	}
+	.juego-card .generos {
+		font-size: 0.7rem;
+	}
+	.juego-card .marco {
+		min-height: 240px;
+	}
+	.juego-card .info-ronda {
+		gap: 0.25rem;
+		font-size: 0.85rem;
+	}
+}

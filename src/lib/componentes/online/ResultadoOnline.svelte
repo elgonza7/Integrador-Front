@@ -55,6 +55,12 @@
 		if (quiereRevancha) sonido.racha(2);
 	});
 
+	// la notificacion de arriba se puede cerrar y vuelve si el rival la pide de nuevo
+	let toastCerrado = $state(false);
+	$effect(() => {
+		if (!quiereRevancha) toastCerrado = false;
+	});
+
 	/** @param {Resultado | undefined} r */
 	function textoResultado(r) {
 		if (!r) return '—';
@@ -146,3 +152,11 @@
 </section>
 
 {#if gane}<Confetti x={innerWidth / 2} y={innerHeight * 0.3} cantidad={final ? 300 : 120} fuerza={1.4} />{/if}
+
+{#if final && quiereRevancha && !quieroRevancha && !toastCerrado}
+	<div class="toast-revancha" role="alert">
+		<p>🔁 <strong>{rival}</strong> quiere volver a jugar</p>
+		<button class="btn-primario" onclick={onRevancha}>Jugar</button>
+		<button class="cerrar-toast" aria-label="Cerrar" onclick={() => (toastCerrado = true)}>✕</button>
+	</div>
+{/if}

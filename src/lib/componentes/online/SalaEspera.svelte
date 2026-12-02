@@ -73,7 +73,7 @@
 		{/if}
 
 		<h3>¿Con qué plataforma arranca?</h3>
-		<p class="ayuda-arranque">La ronda 1 es de la que elijas y las otras dos rondas de las que quedan.</p>
+		<p class="ayuda-arranque">La ronda 1 es de la que elijas y las otras dos salen al azar.</p>
 		<div class="opciones mini-opciones">
 			{#each PLATAFORMAS as p, i (p.id)}
 				<button
@@ -91,7 +91,7 @@
 		</div>
 		{#if orden.length}
 			<ol class="orden-rondas">
-				{#each orden as p, i (p)}<li style="--i: {i}"><small>Ronda {i + 1}</small>{nombrePlataforma(p)}</li>{/each}
+				<li><small>Ronda 1</small>{nombrePlataforma(orden[0])}</li><li style="--i: 1"><small>Ronda 2 y 3</small>🎲 Al azar</li>
 			</ol>
 		{/if}
 		<p class="ayuda-arranque">

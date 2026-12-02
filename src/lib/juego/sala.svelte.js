@@ -217,8 +217,8 @@ export class SalaOnline {
 		this.#arrancando = true;
 		try {
 			const { juegos } = await obtenerJuegos();
-			// la ronda 1 es de la plataforma que eligio el host y las otras dos de las que quedan
-			const orden = [plataforma, ...IDS_PLATAFORMAS.filter((p) => p !== plataforma)];
+			// la ronda 1 es de la plataforma que eligio el host y las otras dos salen al azar
+			const orden = [plataforma, ...mezclar(IDS_PLATAFORMAS.filter((p) => p !== plataforma))];
 			/** @type {Set<Juego['id']>} */
 			const usados = new Set();
 			const elegidos = orden.flatMap((p) => {

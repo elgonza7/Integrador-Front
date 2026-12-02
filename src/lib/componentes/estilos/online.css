@@ -856,3 +856,60 @@
 	opacity: 0.75;
 	font-variant-numeric: tabular-nums;
 }
+
+/* en el celu las plataformas del lobby van una abajo de otra, asi no se salen las letras */
+.opcion-plataforma .nombre-plataforma {
+	overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+	.sala-espera .opciones {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.5rem;
+	}
+	.sala-espera .mini-opciones .opcion-plataforma {
+		flex-direction: row;
+		justify-content: space-between;
+		padding: 0.8rem 1rem;
+	}
+}
+
+/* notificacion arriba cuando el rival pide revancha */
+.toast-revancha {
+	position: fixed;
+	top: 1rem;
+	left: 50%;
+	transform: translateX(-50%);
+	z-index: 50;
+	width: min(92vw, 420px);
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+	padding: 0.8rem 0.9rem 0.8rem 1.1rem;
+	border: 2px solid var(--naranja);
+	border-radius: 16px;
+	background: var(--superficie);
+	box-shadow: var(--sombra), 0 10px 30px rgb(0 0 0 / 0.2);
+	animation: bajar-toast 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.toast-revancha p {
+	margin: 0;
+	flex: 1;
+	font-weight: 600;
+}
+.toast-revancha .btn-primario {
+	white-space: nowrap;
+	padding: 0.55rem 0.9rem;
+}
+.toast-revancha .cerrar-toast {
+	background: none;
+	border: 0;
+	color: var(--gris);
+	font-size: 1.2rem;
+	cursor: pointer;
+}
+@keyframes bajar-toast {
+	from {
+		opacity: 0;
+		transform: translate(-50%, -120%);
+	}
+}

@@ -34,6 +34,11 @@
 	/** @type {Record<string, number> | null} */
 	let votos = $state(null);
 	let enviando = $state(false);
+	// segundos que faltan para pasar solo al año siguiente (null = no cuenta)
+	let faltan = $state(/** @type {number | null} */ (null));
+	/** @type {ReturnType<typeof setInterval> | undefined} */
+	let cuenta;
+	const SEGUNDOS_AVANCE = 8;
 	let error = $state('');
 
 	const año = $derived(años[indice]);
@@ -49,7 +54,10 @@
 
 	onMount(() => {
 		cargar();
-		return () => clearInterval(espera);
+		return () => {
+			clearInterval(espera);
+			clearInterval(cuenta);
+		};
 	});
 
 	async function cargar() {
@@ -130,6 +138,7 @@
 			const g = ganador;
 			if (g && String(g.id) === elegido) sonido.acierto(true);
 			else sonido.racha(1);
+			avanzarSolo();
 		} catch (e) {
 			console.error(e);
 			elegido = null;
@@ -139,7 +148,18 @@
 		}
 	}
 
+	// despues de votar pasa solo al año siguiente
+	function avanzarSolo() {
+		clearInterval(cuenta);
+		faltan = SEGUNDOS_AVANCE;
+		cuenta = setInterval(() => {
+			if (faltan !== null && --faltan <= 0) siguiente();
+		}, 1000);
+	}
+
 	function siguiente() {
+		clearInterval(cuenta);
+		faltan = null;
 		indice = (indice + 1) % años.length;
 		mostrarAño();
 	}
@@ -179,7 +199,7 @@
 								<small>{total} {total === 1 ? 'voto' : 'votos'} en total</small>
 							</p>
 							<button class="btn-primario" onclick={siguiente}>
-								{indice + 1 < años.length ? `Siguiente: ${años[indice + 1]} →` : 'Volver a empezar'}
+								{indice + 1 < años.length ? `Siguiente: ${años[indice + 1]} →` : 'Volver a empezar'}{#if faltan !== null}<span class="cuenta"> ({faltan})</span>{/if}
 							</button>
 						{:else if listos}
 							<p class="consigna">¿Cuál te gusta más? Tocá uno</p>

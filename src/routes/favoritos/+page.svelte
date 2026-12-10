@@ -15,7 +15,8 @@
 
 	const POR_AÑO = 8;
 	// cuanto tarda en entrar cada tapa
-	const PASO_MS = 140;
+	// cada cuanto cae una carta nueva
+	const PASO_MS = 5000;
 
 	/** @type {'cargando' | 'listo' | 'error'} */
 	let estado = $state('cargando');
@@ -26,7 +27,8 @@
 	let indice = $state(0);
 	/** @type {Juego[]} */
 	let juegos = $state.raw([]);
-	let listos = $state(false); // ya entraron las 8 tapas
+	let visibles = $state(0); // cuantas cartas ya cayeron
+	const listos = $derived(visibles >= POR_AÑO);
 	/** @type {string | null} */
 	let elegido = $state(null);
 	/** @type {Record<string, number> | null} */
@@ -42,12 +44,12 @@
 	const ganador = $derived(votos && total ? juegos.reduce((a, b) => ((votos?.[String(b.id)] ?? 0) > (votos?.[String(a.id)] ?? 0) ? b : a)) : null);
 	const acerte = $derived(!!ganador && String(ganador.id) === elegido);
 
-	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	/** @type {ReturnType<typeof setInterval> | undefined} */
 	let espera;
 
 	onMount(() => {
 		cargar();
-		return () => clearTimeout(espera);
+		return () => clearInterval(espera);
 	});
 
 	async function cargar() {
@@ -62,7 +64,8 @@
 				lista.sort((x, y) => (y.popularidad ?? 0) - (x.popularidad ?? 0));
 				porAño.set(a, lista.slice(0, POR_AÑO));
 			}
-			años = mezclar([...porAño.keys()].filter((a) => (porAño.get(a)?.length ?? 0) >= POR_AÑO));
+			// del 2000 para adelante
+			años = [...porAño.keys()].filter((a) => (porAño.get(a)?.length ?? 0) >= POR_AÑO).sort((a, b) => a - b);
 			if (años.length === 0) throw new Error('No hay juegos');
 			estado = 'listo';
 			await mostrarAño();
@@ -73,24 +76,45 @@
 	}
 
 	async function mostrarAño() {
-		clearTimeout(espera);
-		listos = false;
+		clearInterval(espera);
+		visibles = 0;
 		elegido = null;
 		votos = null;
 		error = '';
 		// mezclo el orden asi el primero no es siempre el mas famoso
 		juegos = mezclar([...(porAño.get(año) ?? [])]);
-		espera = setTimeout(() => (listos = true), POR_AÑO * PASO_MS + 400);
+		caerCarta();
+		espera = setInterval(caerCarta, PASO_MS);
 		// si ya vote este año muestro directo los resultados
 		try {
 			const mio = await miVoto(año);
 			if (mio) {
+				clearInterval(espera);
+				visibles = POR_AÑO;
 				elegido = mio;
 				votos = await obtenerVotos(año);
 			}
 		} catch (e) {
 			console.warn('No se pudo ver si ya votaste:', e);
 		}
+	}
+
+	// cae una carta mas. en el celu bajo la pantalla para que se vea la nueva
+	function caerCarta() {
+		if (visibles >= POR_AÑO) return clearInterval(espera);
+		visibles++;
+		if (visibles >= POR_AÑO) clearInterval(espera);
+		if (matchMedia('(max-width: 720px)').matches) {
+			requestAnimationFrame(() =>
+				document.querySelector(`.candidato[data-i="${visibles - 1}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+			);
+		}
+	}
+
+	// para no esperar: muestra todas las que faltan
+	function mostrarTodas() {
+		clearInterval(espera);
+		visibles = POR_AÑO;
 	}
 
 	/** @param {Juego} j */
@@ -101,6 +125,8 @@
 		try {
 			await votar(año, elegido);
 			votos = await obtenerVotos(año);
+			// en el celu subo para ver el resultado y el boton
+			if (matchMedia('(max-width: 720px)').matches) scrollTo({ top: 0, behavior: 'smooth' });
 			const g = ganador;
 			if (g && String(g.id) === elegido) sonido.acierto(true);
 			else sonido.racha(1);
@@ -138,51 +164,63 @@
 	{:else}
 		<main class="favoritos">
 			{#key año}
+				<!-- arriba: el año y, despues de votar, el resultado y el boton (asi la grilla no crece y no hay scroll) -->
 				<div class="cabeza-año">
-					<small>Elegí tu favorito de</small>
-					<h1 class="año-grande">{año}</h1>
-					<p class="consigna">
-						{#if votos}{total} {total === 1 ? 'voto' : 'votos'} en total
-						{:else if listos}¿Cuál te gusta más?
-						{:else}Mirá los {POR_AÑO} candidatos…{/if}
-					</p>
-				</div>
-
-				<div class="grilla-favoritos" class:bloqueada={!listos}>
-					{#each juegos as j, i (j.id)}
-						{@const id = String(j.id)}
-						<button
-							class="candidato"
-							class:mio={elegido === id}
-							class:ganador={!!votos && ganador?.id === j.id}
-							class:apagado={!!votos && elegido !== id && ganador?.id !== j.id}
-							style="--i: {i}; --paso: {PASO_MS}ms"
-							disabled={!listos || !!elegido}
-							onclick={() => elegir(j)}
-						>
-							<Portada juego={{ ...j, plataformas: [] }} />
-							<span class="nombre-candidato">{j.nombre}</span>
-							{#if votos}
-								<span class="barra" style="--p: {porcentaje(j)}%"><span></span></span>
-								<span class="porcentaje">{porcentaje(j)}%</span>
-								{#if ganador?.id === j.id}<span class="corona">👑 Favorito</span>{/if}
-								{#if elegido === id}<span class="tu-voto">Tu voto</span>{/if}
-							{/if}
-						</button>
-					{/each}
+					<div class="año-y-progreso">
+						<small>Elegí tu favorito de</small>
+						<h1 class="año-grande">{año}</h1>
+						<small class="cuantos-años">{indice + 1} de {años.length}</small>
+					</div>
+					<div class="lado-derecho">
+						{#if votos && ganador}
+							<p class="veredicto-favorito">
+								{#if acerte}¡Elegiste el favorito de la gente! 🎉
+								{:else}El favorito es <strong>{ganador.nombre}</strong> con {porcentaje(ganador)}%{/if}
+								<small>{total} {total === 1 ? 'voto' : 'votos'} en total</small>
+							</p>
+							<button class="btn-primario" onclick={siguiente}>
+								{indice + 1 < años.length ? `Siguiente: ${años[indice + 1]} →` : 'Volver a empezar'}
+							</button>
+						{:else if listos}
+							<p class="consigna">¿Cuál te gusta más? Tocá uno</p>
+						{:else}
+							<p class="consigna">Van {visibles} de {POR_AÑO}…</p>
+							<button class="btn-texto" onclick={mostrarTodas}>Mostrar todos</button>
+						{/if}
+					</div>
 				</div>
 
 				{#if error}<p class="error-form" role="alert">{error}</p>{/if}
 
-				{#if votos && ganador}
-					<div class="veredicto-favorito">
-						<p>
-							{#if acerte}¡Elegiste el favorito de la gente!
-							{:else}El favorito es <strong>{ganador.nombre}</strong> con {porcentaje(ganador)}%{/if}
-						</p>
-						<button class="btn-primario" onclick={siguiente}>Siguiente año →</button>
-					</div>
-				{/if}
+				<div class="grilla-favoritos" class:bloqueada={!listos}>
+					{#each juegos as j, i (j.id)}
+						{@const id = String(j.id)}
+						{#if i < visibles}
+							<button
+								class="candidato"
+								class:mio={elegido === id}
+								class:ganador={!!votos && ganador?.id === j.id}
+								class:apagado={!!votos && elegido !== id && ganador?.id !== j.id}
+								data-i={i}
+								style="--i: {i}"
+								disabled={!listos || !!elegido}
+								onclick={() => elegir(j)}
+							>
+								<Portada juego={{ ...j, plataformas: [] }} />
+								<span class="nombre-candidato">{j.nombre}</span>
+								<!-- el lugar del resultado esta siempre, asi al votar no se agranda nada -->
+								<span class="resultado-candidato" class:visible={!!votos}>
+									<span class="barra" style="--p: {votos ? porcentaje(j) : 0}%"><span></span></span>
+									<span class="porcentaje">{votos ? porcentaje(j) : 0}%</span>
+								</span>
+								{#if votos && ganador?.id === j.id}<span class="corona">👑 Favorito</span>{/if}
+								{#if votos && elegido === id}<span class="tu-voto">Tu voto</span>{/if}
+							</button>
+						{:else}
+							<div class="hueco" aria-hidden="true">?</div>
+						{/if}
+					{/each}
+				</div>
 			{/key}
 		</main>
 		{#if acerte}<Confetti x={innerWidth / 2} y={innerHeight * 0.3} cantidad={160} fuerza={1.2} />{/if}

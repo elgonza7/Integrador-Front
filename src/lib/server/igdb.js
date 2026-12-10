@@ -62,6 +62,12 @@ const GENEROS = {
 // estos no los muestro
 const GENEROS_OCULTOS = new Set(['Erotic']);
 
+// igdb a veces tiene mal el año (toma una version nueva), aca lo corrijo a mano por nombre
+/** @type {Record<string, number>} */
+const AÑOS_CORREGIDOS = { fortnite: 2018 };
+// juegos que no quiero (repetidos con otro nombre)
+const SACADOS = new Set(['overwatch 2']);
+
 // los ids de igdb de cada consola, agrupados por familia (todas las generaciones)
 /** @type {Record<Plataforma, number[]>} */
 const IDS_IGDB = {
@@ -141,7 +147,8 @@ function normalizar(juego) {
 	const imageId = juego.cover?.image_id;
 	if (!juego.name || !juego.first_release_date || !imageId) return null;
 	// la fecha viene en segundos y en UTC, con la hora de aca el 1 de enero quedaria en el año anterior
-	const año = new Date(juego.first_release_date * 1000).getUTCFullYear();
+	if (SACADOS.has(juego.name.toLowerCase())) return null;
+	const año = AÑOS_CORREGIDOS[juego.name.toLowerCase()] ?? new Date(juego.first_release_date * 1000).getUTCFullYear();
 	if (año < AÑO_MIN || año > AÑO_MAX) return null;
 	// en que plataformas salio, de las 3 que usa el juego
 	const plataformas = IDS_PLATAFORMAS.filter((p) => juego.platforms?.some((id) => IDS_IGDB[p].includes(id)));
@@ -169,7 +176,12 @@ export async function juegosIgdb() {
 	/** @type {Map<number | string, Juego>} */
 	const todos = new Map();
 	for (const plataforma of IDS_PLATAFORMAS) {
-		for (const juego of await pedirJuegos(plataforma)) todos.set(juego.id, juego);
+		for (const juego of await pedirJuegos(plataforma)) {
+			// si el mismo nombre aparece dos veces me quedo con el mas viejo
+			const clave = juego.nombre.toLowerCase();
+			const antes = todos.get(clave);
+			if (!antes || juego.año < antes.año) todos.set(clave, juego);
+		}
 	}
 	const juegos = [...todos.values()];
 	cacheJuegos = { juegos, vence: Date.now() + CACHE_JUEGOS_MS };

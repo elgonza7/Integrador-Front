@@ -69,11 +69,14 @@ function conLimite(promesa, ms = 4000) {
 	return Promise.race([promesa, espera]);
 }
 
+// si cambio como se arma la lista (años corregidos, repetidos) subo esto y la cache vieja no sirve
+const VERSION_CACHE = 2;
+
 /** @returns {Promise<{ juegos: Juego[], origen: Origen }>} */
 async function juegosBase() {
-	const cache = /** @type {{ timestamp: number, juegos: Juego[] } | null} */ (leer('cacheJuegos', null));
+	const cache = /** @type {{ timestamp: number, version?: number, juegos: Juego[] } | null} */ (leer('cacheJuegos', null));
 	// una cache vieja (de antes de las plataformas y los generos) no sirve
-	const cacheValido = cache && Array.isArray(cache.juegos) && cache.juegos.length >= JUEGOS_POR_SESION && Array.isArray(cache.juegos[0].plataformas) && Array.isArray(cache.juegos[0].generos) && typeof cache.juegos[0].popularidad === 'number';
+	const cacheValido = cache && Array.isArray(cache.juegos) && cache.juegos.length >= JUEGOS_POR_SESION && Array.isArray(cache.juegos[0].plataformas) && Array.isArray(cache.juegos[0].generos) && typeof cache.juegos[0].popularidad === 'number' && cache.version === VERSION_CACHE;
 
 	// si ya los pedi hace menos de 24hs no los vuelvo a pedir
 	if (cacheValido && Date.now() - cache.timestamp < CACHE_TTL_MS) {
@@ -89,7 +92,7 @@ async function juegosBase() {
 		const { juegos } = await respuesta.json();
 		if (juegos.length < JUEGOS_POR_SESION) throw new Error('La API devolvio muy pocos juegos');
 
-		guardar('cacheJuegos', { timestamp: Date.now(), juegos });
+		guardar('cacheJuegos', { timestamp: Date.now(), version: VERSION_CACHE, juegos });
 		return { juegos, origen: 'api' };
 	} catch (error) {
 		console.warn('No se pudo usar IGDB:', error);

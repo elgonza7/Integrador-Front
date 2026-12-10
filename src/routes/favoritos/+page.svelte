@@ -16,7 +16,7 @@
 	const POR_AÑO = 8;
 	// cuanto tarda en entrar cada tapa
 	// cada cuanto cae una carta nueva
-	const PASO_MS = 5000;
+	const PASO_MS = 3000;
 
 	/** @type {'cargando' | 'listo' | 'error'} */
 	let estado = $state('cargando');
@@ -38,7 +38,7 @@
 	let faltan = $state(/** @type {number | null} */ (null));
 	/** @type {ReturnType<typeof setInterval> | undefined} */
 	let cuenta;
-	const SEGUNDOS_AVANCE = 8;
+	const SEGUNDOS_AVANCE = 5;
 	let error = $state('');
 
 	const año = $derived(años[indice]);

@@ -34,6 +34,7 @@
 	/** @type {Record<string, number> | null} */
 	let votos = $state(null);
 	let enviando = $state(false);
+	let votoViejo = $state(false); // ya habia votado este año antes
 	// segundos que faltan para pasar solo al año siguiente (null = no cuenta)
 	let faltan = $state(/** @type {number | null} */ (null));
 	/** @type {ReturnType<typeof setInterval> | undefined} */
@@ -88,6 +89,7 @@
 		visibles = 0;
 		elegido = null;
 		votos = null;
+		votoViejo = false;
 		error = '';
 		// mezclo el orden asi el primero no es siempre el mas famoso
 		juegos = mezclar([...(porAño.get(año) ?? [])]);
@@ -95,10 +97,14 @@
 		espera = setInterval(caerCarta, PASO_MS);
 		// si ya vote este año muestro directo los resultados
 		try {
-			const mio = await miVoto(año);
+			const este = año;
+			const mio = await miVoto(este);
+			// si mientras tanto cambio de año, esto ya no sirve
+			if (este !== año || elegido) return;
 			if (mio) {
 				clearInterval(espera);
 				visibles = POR_AÑO;
+				votoViejo = true;
 				elegido = mio;
 				votos = await obtenerVotos(año);
 			}
@@ -131,7 +137,10 @@
 		enviando = true;
 		elegido = String(j.id);
 		try {
-			await votar(año, elegido);
+			const este = año;
+			// si ya habia votado este año, queda marcado el voto de antes
+			elegido = await votar(este, elegido);
+			if (este !== año) return;
 			votos = await obtenerVotos(año);
 			// en el celu subo para ver el resultado y el boton
 			if (matchMedia('(max-width: 720px)').matches) scrollTo({ top: 0, behavior: 'smooth' });
@@ -196,13 +205,13 @@
 							<p class="veredicto-favorito">
 								{#if acerte}¡Elegiste el favorito de la gente! 🎉
 								{:else}El favorito es <strong>{ganador.nombre}</strong> con {porcentaje(ganador)}%{/if}
-								<small>{total} {total === 1 ? 'voto' : 'votos'} en total</small>
+								<small>{votoViejo ? 'Ya votaste este año · ' : ''}{total} {total === 1 ? 'voto' : 'votos'} en total</small>
 							</p>
 							<button class="btn-primario" onclick={siguiente}>
 								{indice + 1 < años.length ? `Siguiente: ${años[indice + 1]} →` : 'Volver a empezar'}{#if faltan !== null}<span class="cuenta"> ({faltan})</span>{/if}
 							</button>
 						{:else if listos}
-							<p class="consigna">¿Cuál te gusta más? Tocá uno</p>
+							<p class="consigna">Elegí uno</p>
 						{:else}
 							<p class="consigna">Van {visibles} de {POR_AÑO}…</p>
 							<button class="btn-texto" onclick={mostrarTodas}>Mostrar todos</button>

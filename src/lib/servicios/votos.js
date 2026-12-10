@@ -33,15 +33,16 @@ export async function miVoto(año) {
 
 /**
  * voto un juego. en una transaccion: me anoto como votante y sumo 1 al juego.
- * si ya habia votado no suma de nuevo
+ * si ya habia votado no suma de nuevo. devuelve el juego que quedo votado
  * @param {number} año @param {string} juego
  */
 export async function votar(año, juego) {
 	const uid = await obtenerUid();
-	await runTransaction(db, async (t) => {
+	return runTransaction(db, async (t) => {
 		const yo = await t.get(refVotante(año, uid));
-		if (yo.exists()) return;
+		if (yo.exists()) return /** @type {string} */ (yo.data().juego);
 		t.set(refVotante(año, uid), { juego });
 		t.set(refAño(año), { conteo: { [juego]: increment(1) } }, { merge: true });
+		return juego;
 	});
 }

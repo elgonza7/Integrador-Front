@@ -86,4 +86,12 @@
 		</div>
 		{#if errorCodigo}<p class="error-form" role="alert">{errorCodigo}</p>{/if}
 	</div>
+
+	<!-- elegi tu favorito: votar el mejor juego de cada año -->
+	<div class="online favoritos-inicio" style="--i: 4">
+		<div class="separador"><span>o votá</span></div>
+		<h3>Elegí tu favorito</h3>
+		<p class="ayuda-plataforma">Te mostramos 8 juegos de un año, votás el que más te gusta y ves qué eligió la gente.</p>
+		<a class="btn-secundario crear" href="/favoritos">Jugar</a>
+	</div>
 </section>

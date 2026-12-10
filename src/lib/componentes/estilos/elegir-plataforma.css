@@ -3,11 +3,11 @@
 	width: 100%;
 	max-width: 720px;
 	margin: 0 auto;
-	padding: 1rem 0 2.5rem;
+	padding: 0.25rem 0 2rem;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	justify-content: center;
+	justify-content: flex-start;
 	text-align: center;
 	animation: subir 0.35s ease;
 }
@@ -19,7 +19,7 @@
 }
 
 .elegir-plataforma .ayuda-plataforma {
-	margin: 0.5rem 0 1.75rem;
+	margin: 0.4rem 0 1.25rem;
 	color: var(--gris);
 	max-width: 420px;
 }
@@ -95,7 +95,7 @@
 /* ---------- online 1v1 ---------- */
 .elegir-plataforma .online {
 	width: 100%;
-	margin-top: 2.25rem;
+	margin-top: 1.5rem;
 	display: flex;
 	flex-direction: column;
 	align-items: center;

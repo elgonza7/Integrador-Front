@@ -2,7 +2,7 @@ import { IGDB_CLIENT_ID, IGDB_CLIENT_SECRET } from '$app/env/private';
 import { AÑO_MIN, AÑO_MAX, IDS_PLATAFORMAS } from '#lib/juego/constants.js';
 
 /** @typedef {import('#lib/servicios/api.js').Juego} Juego */
-/** @typedef {{ id: number, name?: string, first_release_date?: number, cover?: { image_id?: string }, platforms?: number[], genres?: { name?: string }[], themes?: { name?: string }[] }} JuegoIgdb */
+/** @typedef {{ id: number, name?: string, first_release_date?: number, cover?: { image_id?: string }, platforms?: number[], total_rating_count?: number, genres?: { name?: string }[], themes?: { name?: string }[] }} JuegoIgdb */
 /** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
 
 const URL_TOKEN = 'https://id.twitch.tv/oauth2/token';
@@ -102,7 +102,7 @@ function consulta(plataforma) {
 	const hasta = Math.min(Date.now(), Date.UTC(AÑO_MAX + 1, 0, 1)) / 1000;
 	// los 500 juegos mas votados de esa plataforma desde el 2000 hasta hoy, sin remasters ni dlcs
 	return `
-		fields name, first_release_date, cover.image_id, platforms, genres.name, themes.name;
+		fields name, first_release_date, cover.image_id, platforms, genres.name, themes.name, total_rating_count;
 		where first_release_date >= ${desde} & first_release_date < ${Math.floor(hasta)}
 			& cover != null & version_parent = null & parent_game = null
 			& total_rating_count >= 50 & platforms = (${IDS_IGDB[plataforma].join(',')});
@@ -146,7 +146,7 @@ function normalizar(juego) {
 	// en que plataformas salio, de las 3 que usa el juego
 	const plataformas = IDS_PLATAFORMAS.filter((p) => juego.platforms?.some((id) => IDS_IGDB[p].includes(id)));
 	if (plataformas.length === 0) return null;
-	return { id: juego.id, nombre: juego.name, imagen: `${URL_IMAGEN}/${imageId}.jpg`, año, plataformas, generos: generos(juego) };
+	return { id: juego.id, nombre: juego.name, imagen: `${URL_IMAGEN}/${imageId}.jpg`, año, plataformas, generos: generos(juego), popularidad: juego.total_rating_count ?? 0 };
 }
 
 /**

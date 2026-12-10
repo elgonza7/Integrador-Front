@@ -124,6 +124,35 @@ service cloud.firestore {
       allow delete: if logueado() && request.auth.uid == resource.data.host;
     }
 
+    // ---------- elegi tu favorito: votos por año ----------
+
+    // votos/{año} -> { conteo: { idJuego: n } }. solo se suma 1 al juego que vota, y una vez por persona
+    match /votos/{anio} {
+      allow read: if true;
+      allow create, update: if logueado()
+        && anio.matches('20[0-9]{2}')
+        && request.resource.data.keys().hasOnly(['conteo'])
+        && !exists(/databases/$(database)/documents/votos/$(anio)/votantes/$(request.auth.uid))
+        && existsAfter(/databases/$(database)/documents/votos/$(anio)/votantes/$(request.auth.uid))
+        && sumaUno(getAfter(/databases/$(database)/documents/votos/$(anio)/votantes/$(request.auth.uid)).data.juego);
+
+      // votos/{año}/votantes/{uid} -> { juego }: no se puede cambiar ni borrar
+      match /votantes/{uid} {
+        allow read: if logueado() && request.auth.uid == uid;
+        allow create: if logueado() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['juego'])
+          && request.resource.data.juego is string && request.resource.data.juego.size() <= 40;
+      }
+    }
+
+    // el conteo nuevo solo cambia en ese juego y en +1
+    function sumaUno(juego) {
+      let nuevo = request.resource.data.conteo;
+      let viejo = resource == null ? {} : resource.data.conteo;
+      return nuevo.diff(viejo).affectedKeys().hasOnly([juego])
+        && nuevo[juego] == viejo.get(juego, 0) + 1;
+    }
+
     // ---------- admin: juegos y pistas ----------
 
     // juegos que carga el admin desde /admin. el uid es el del usuario de firebase authentication

@@ -3,7 +3,7 @@ import { leer, guardar } from './storage.js';
 // sonidos de verdad (de kenney.nl, licencia CC0). estan en static/sonidos
 // se cargan con web audio asi suenan al toque y se pueden pisar entre si
 const ARCHIVOS = {
-	hover: 0.25,
+	hover: 0.15,
 	click: 0.5,
 	elegir: 0.6,
 	switch: 0.6,
@@ -18,6 +18,9 @@ const ARCHIVOS = {
 	record: 0.5
 };
 /** @typedef {keyof typeof ARCHIVOS} NombreSonido */
+
+// todo junto mas bajito, nadie va a ponerse a configurar el volumen
+const VOLUMEN_GENERAL = 0.45;
 
 class Sonido {
 	activo = $state(leer('sonido', true));
@@ -68,7 +71,7 @@ class Sonido {
 		const fuente = ctx.createBufferSource();
 		const gan = ctx.createGain();
 		fuente.buffer = buffer;
-		gan.gain.value = ARCHIVOS[nombre];
+		gan.gain.value = ARCHIVOS[nombre] * VOLUMEN_GENERAL;
 		fuente.connect(gan).connect(ctx.destination);
 		fuente.start(ctx.currentTime + demora);
 	}

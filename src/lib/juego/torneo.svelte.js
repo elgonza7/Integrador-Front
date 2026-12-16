@@ -3,7 +3,7 @@ import {
 	crearTorneo,
 	unirseATorneo,
 	escucharTorneo,
-	elegirPlataformaTorneo,
+	elegirPlataformasTorneo,
 	empezarTorneo,
 	cerrarTorneo,
 	avisarSiguiente,
@@ -12,7 +12,6 @@ import {
 } from '#lib/servicios/torneos.js';
 import { obtenerJuegos } from '#lib/servicios/api.js';
 import { mezclar, generarLinea } from './juego.svelte.js';
-import { guardar } from '#lib/utilidades/storage.js';
 import { INTENTOS_NORMAL, PUNTOS_POR_INTENTO, TIEMPO_ONLINE_SEGUNDOS } from './constants.js';
 
 /** @typedef {import('#lib/servicios/torneos.js').Torneo} Torneo */
@@ -23,8 +22,9 @@ import { INTENTOS_NORMAL, PUNTOS_POR_INTENTO, TIEMPO_ONLINE_SEGUNDOS } from './c
 /** @typedef {'espera' | 'jugando' | 'esperando' | 'final'} Pantalla */
 /** @typedef {{ uid: string, nombre: string, puntos: number, tiempo: number, jugados: number, soyYo: boolean }} Posicion */
 
-// todos juegan los mismos 6 juegos de la plataforma que elige el host
+// todos juegan los mismos 6 juegos: 2 de cada una de las 3 plataformas que elige el host
 export const JUEGOS_TORNEO = 6;
+export const PLATAFORMAS_TORNEO = 3;
 const SEGUNDOS_PARA_AVANZAR = 5;
 
 export class TorneoOnline {
@@ -49,8 +49,11 @@ export class TorneoOnline {
 
 	soyHost = $derived(!!this.torneo && this.torneo.host === this.uid);
 	cantidad = $derived(this.torneo ? Object.keys(this.torneo.jugadores).length : 0);
-	puedeEmpezar = $derived(this.soyHost && this.cantidad >= MIN_JUGADORES && !!this.torneo?.plataforma);
+	elegidas = $derived(this.torneo?.plataformas ?? []);
+	puedeEmpezar = $derived(this.soyHost && this.cantidad >= MIN_JUGADORES && this.elegidas.length === PLATAFORMAS_TORNEO);
 	indice = $derived(this.misResultados.length);
+	// la plataforma del juego que toca ahora (para el cartelito de arriba)
+	plataformaActual = $derived(this.torneo?.juegos[this.indice]?.plataforma ?? null);
 
 	// la tabla: mas puntos arriba, si empatan el mas rapido
 	/** @type {Posicion[]} */
@@ -160,25 +163,39 @@ export class TorneoOnline {
 		}
 	}
 
+	// tocar una la suma al final (hasta 3), tocarla de nuevo la saca
 	/** @param {Plataforma} plataforma */
 	async elegirPlataforma(plataforma) {
-		guardar('plataforma', plataforma);
-		await elegirPlataformaTorneo(this.codigo, plataforma);
+		const actuales = this.elegidas;
+		let nuevas;
+		if (actuales.includes(plataforma)) nuevas = actuales.filter((p) => p !== plataforma);
+		else if (actuales.length < PLATAFORMAS_TORNEO) nuevas = [...actuales, plataforma];
+		else return;
+		await elegirPlataformasTorneo(this.codigo, nuevas);
 	}
 
 	// el host arranca a mano cuando ya estan todos
 	async empezar() {
-		const plataforma = this.torneo?.plataforma;
-		if (!this.puedeEmpezar || !plataforma || this.#arrancando) return;
+		const plataformas = this.elegidas;
+		if (!this.puedeEmpezar || this.#arrancando) return;
 		this.#arrancando = true;
 		this.error = '';
 		try {
 			const { juegos } = await obtenerJuegos();
 			// los del admin tienen la imagen en base64 y harian el doc muy pesado, esos no van
-			const pool = juegos.filter((j) => j.plataformas?.includes(plataforma) && (!j.imagen || j.imagen.startsWith('http')));
-			const elegidos = mezclar(pool)
-				.slice(0, JUEGOS_TORNEO)
-				.map((j) => ({ id: j.id, nombre: j.nombre, imagen: j.imagen, año: j.año, generos: j.generos ?? [], linea: generarLinea(j.año), plataforma }));
+			const sirve = (/** @type {any} */ j) => !j.imagen || j.imagen.startsWith('http');
+			const porPlataforma = JUEGOS_TORNEO / plataformas.length;
+			/** @type {import('#lib/servicios/salas.js').JuegoSala[]} */
+			const elegidos = [];
+			const usados = new Set();
+			// en orden: primero los de la 1ra elegida, despues la 2da, despues la 3ra
+			for (const plataforma of plataformas) {
+				const pool = mezclar(juegos.filter((j) => j.plataformas?.includes(plataforma) && sirve(j) && !usados.has(j.id)));
+				for (const j of pool.slice(0, porPlataforma)) {
+					usados.add(j.id);
+					elegidos.push({ id: j.id, nombre: j.nombre, imagen: j.imagen, año: j.año, generos: j.generos ?? [], linea: generarLinea(j.año), plataforma });
+				}
+			}
 			await empezarTorneo(this.codigo, elegidos);
 		} catch (error) {
 			console.error('No se pudo arrancar el torneo:', error);
@@ -196,7 +213,7 @@ export class TorneoOnline {
 		if (this.#creandoOtro || !this.nombre || !this.soyHost) return;
 		this.#creandoOtro = true;
 		try {
-			const nuevo = await crearTorneo(this.nombre, this.torneo?.plataforma ?? null);
+			const nuevo = await crearTorneo(this.nombre, this.elegidas);
 			await avisarSiguiente(this.codigo, nuevo);
 		} catch (error) {
 			console.error('No se pudo armar otro torneo:', error);

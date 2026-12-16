@@ -5,8 +5,8 @@
 	import '#lib/componentes/estilos/favoritos.css';
 	import { onMount } from 'svelte';
 	import { obtenerJuegos } from '#lib/servicios/api.js';
-	import { obtenerVotos, miVoto, votar, semanaActual, diasParaCambio } from '#lib/servicios/votos.js';
-	import { POR_AÑO, agruparPorAño, candidatosDeLaSemana } from '#lib/juego/favoritos.js';
+	import { obtenerVotos, miVoto, votar, diaActual, horasParaCambio } from '#lib/servicios/votos.js';
+	import { POR_AÑO, agruparPorAño, candidatosDelDia } from '#lib/juego/favoritos.js';
 	import { mezclar } from '#lib/juego/juego.svelte.js';
 	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 	import Portada from '#lib/componentes/base/Portada.svelte';
@@ -43,7 +43,7 @@
 	let error = $state('');
 
 	const año = $derived(años[indice]);
-	const dias = diasParaCambio();
+	const horas = horasParaCambio();
 	const total = $derived(votos ? juegos.reduce((s, j) => s + (votos?.[String(j.id)] ?? 0), 0) : 0);
 	/** @param {Juego} j */
 	const porcentaje = (j) => (total ? Math.round(((votos?.[String(j.id)] ?? 0) * 100) / total) : 0);
@@ -65,10 +65,10 @@
 	async function cargar() {
 		try {
 			const { juegos: todos } = await obtenerJuegos();
-			// cada semana salen otros 8 por año, sorteados entre los mas populares de ese año
-			const semana = semanaActual();
+			// cada dia salen otros 8 por año, sorteados entre los mas populares de ese año
+			const dia = diaActual();
 			for (const [a, lista] of agruparPorAño(todos)) {
-				if (lista.length >= POR_AÑO) porAño.set(a, candidatosDeLaSemana(lista, a, semana));
+				if (lista.length >= POR_AÑO) porAño.set(a, candidatosDelDia(lista, a, dia));
 			}
 			// del 2000 para adelante
 			años = [...porAño.keys()].sort((a, b) => a - b);
@@ -195,14 +195,14 @@
 					<div class="año-y-progreso">
 						<small>Elegí tu favorito de</small>
 						<h1 class="año-grande">{año}</h1>
-						<small class="cuantos-años">{indice + 1} de {años.length} · cambian en {dias} {dias === 1 ? 'día' : 'días'}</small>
+						<small class="cuantos-años">{indice + 1} de {años.length} · cambian en {horas} {horas === 1 ? 'hora' : 'horas'}</small>
 					</div>
 					<div class="lado-derecho">
 						{#if votos && ganador}
 							<p class="veredicto-favorito">
 								{#if acerte}¡Elegiste el favorito de la gente! 🎉
 								{:else}El favorito es <strong>{ganador.nombre}</strong> con {porcentaje(ganador)}%{/if}
-								<small>{votoViejo ? 'Ya votaste esta semana · ' : ''}{total} {total === 1 ? 'voto' : 'votos'} esta semana</small>
+								<small>{votoViejo ? 'Ya votaste hoy · ' : ''}{total} {total === 1 ? 'voto' : 'votos'} hoy</small>
 							</p>
 							<button class="btn-primario" onclick={siguiente}>
 								{indice + 1 < años.length ? `Siguiente: ${años[indice + 1]} →` : 'Volver a empezar'}{#if faltan !== null}<span class="cuenta"> ({faltan})</span>{/if}

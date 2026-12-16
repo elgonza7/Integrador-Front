@@ -21,8 +21,10 @@
 	// todos los años del juego, de 2000 a 2026
 	const años = Array.from({ length: AÑO_MAX - AÑO_MIN + 1 }, (_, i) => AÑO_MIN + i);
 	const conPistas = $derived(años.filter((a) => pistas[a]).length);
-	// los años que estan en ayudas.js pero todavia no en la base
-	const paraSubir = $derived(años.filter((a) => !pistas[a] && PISTAS_ARCHIVO[a]));
+	// los años de ayudas.js que no estan en la base o que en la base estan distintos
+	/** @param {Pistas} x @param {Pistas} y */
+	const iguales = (x, y) => x.capciosa === y.capciosa && x.medio === y.medio && x.regalada === y.regalada;
+	const paraSubir = $derived(años.filter((a) => PISTAS_ARCHIVO[a] && (!pistas[a] || !iguales(pistas[a], PISTAS_ARCHIVO[a]))));
 
 	onMount(cargar);
 
@@ -88,7 +90,7 @@
 		<div class="aviso-subir">
 			<p>
 				Hay {paraSubir.length}
-				{paraSubir.length === 1 ? 'año' : 'años'} con pistas en <code>ayudas.js</code> que todavía no están en la base de datos.
+				{paraSubir.length === 1 ? 'año' : 'años'} con pistas en <code>ayudas.js</code> que no están en la base de datos o que están distintas. Si las subís, se pisan las de la base.
 			</p>
 			<button class="btn-secundario" onclick={subirDelArchivo} disabled={subiendo}>
 				{subiendo ? 'Subiendo…' : 'Subir a Firestore'}

@@ -10,6 +10,7 @@
 	import Resultados from '#lib/componentes/Resultados.svelte';
 	import Modal from '#lib/componentes/Modal.svelte';
 	import Leaderboard from '#lib/componentes/Leaderboard.svelte';
+	import PublicidadCelu from '#lib/componentes/PublicidadCelu.svelte';
 	import Configuracion from '#lib/componentes/Configuracion.svelte';
 	import ElegirPlataforma from '#lib/componentes/ElegirPlataforma.svelte';
 	import { leer } from '#lib/utilidades/storage.js';
@@ -102,6 +103,7 @@
 				{/key}
 
 				<div class="estado" aria-live="polite">
+					<PublicidadCelu oculto={ronda.estado !== 'jugando' || !!juego.pistaActual || juego.ultimoError !== null} />
 					{#if ronda.estado === 'jugando'}
 						{#if juego.ultimoError !== null}
 							{#key juego.ultimoError}
@@ -144,7 +146,7 @@
 </div>
 
 {#if verRanking}
-	<Modal titulo="Leaderboard" onCerrar={() => (verRanking = false)}>
+	<Modal titulo="Leaderboard" ancho onCerrar={() => (verRanking = false)}>
 		<Leaderboard
 			plataformaInicial={juego.sesion?.plataforma ?? leer('plataforma', 'playstation')}
 			hardcoreInicial={juego.sesion?.hardcore ?? juego.hardcore}

@@ -1,7 +1,7 @@
 <script>
 	import './estilos/modal.css';
-	/** @type {{ titulo: string, onCerrar: () => void, children: import('svelte').Snippet }} */
-	let { titulo, onCerrar, children } = $props();
+	/** @type {{ titulo: string, onCerrar: () => void, ancho?: boolean, children: import('svelte').Snippet }} */
+	let { titulo, onCerrar, ancho = false, children } = $props();
 
 	/** @type {HTMLDialogElement | undefined} */
 	let dialogo = $state();
@@ -14,6 +14,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 <dialog
 	class="modal"
+	class:ancho
 	bind:this={dialogo}
 	aria-label={titulo}
 	onclose={onCerrar}

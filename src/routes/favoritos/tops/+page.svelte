@@ -50,7 +50,7 @@
 	{:else}
 		<main class="tops">
 			<h1>El favorito de cada año</h1>
-			<p class="ayuda-tops">El ganador de cada año según los votos de todas las semanas, con el porcentaje que se llevó.</p>
+			<p class="ayuda-tops">El ganador de cada año según todos los votos, con el porcentaje que se llevó.</p>
 			<ol class="lista-tops">
 				{#each tops as t, i (t.año)}
 					<li class="top" style="--i: {i}">

@@ -53,3 +53,8 @@
 		font-size: 1.1rem;
 	}
 }
+
+/* el leaderboard necesita mas lugar */
+.modal.ancho {
+	width: min(640px, calc(100vw - 24px));
+}

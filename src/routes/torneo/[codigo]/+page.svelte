@@ -8,7 +8,7 @@
 	import { fade, scale } from 'svelte/transition';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { TorneoOnline, JUEGOS_TORNEO } from '#lib/juego/torneo.svelte.js';
+	import { TorneoOnline, JUEGOS_TORNEO, PLATAFORMAS_TORNEO } from '#lib/juego/torneo.svelte.js';
 	import { MIN_JUGADORES, MAX_JUGADORES } from '#lib/servicios/torneos.js';
 	import { PLATAFORMAS, INTENTOS_NORMAL } from '#lib/juego/constants.js';
 	import { nombrePlataforma } from '#lib/utilidades/formato.js';
@@ -68,7 +68,7 @@
 	<header class="cabecera">
 		<a class="logo" href="/">¿En qué <span>año</span>?</a>
 		<div class="acciones">
-			{#if torneo.torneo?.plataforma}<span class="badge plataforma">{nombrePlataforma(torneo.torneo.plataforma)}</span>{/if}
+			{#if torneo.pantalla === 'jugando' && torneo.plataformaActual}<span class="badge plataforma">{nombrePlataforma(torneo.plataformaActual)}</span>{/if}
 			<span class="badge">Torneo</span>
 			<a class="btn-texto" href="/">Salir</a>
 		</div>
@@ -126,24 +126,25 @@
 							<span class="punto-ok">✓</span><strong>{p.nombre}</strong>
 							{#if p.uid === torneo.torneo.host}<small>arma el torneo</small>{:else if p.soyYo}<small>vos</small>{/if}
 						{:else}
-							<span class="vacio">{i < MIN_JUGADORES ? 'Falta uno…' : 'Lugar libre'}</span>
+							<span class="vacio">{i < MIN_JUGADORES ? 'Esperando…' : 'Lugar libre'}</span>
 						{/if}
 					</li>
 				{/each}
 			</ol>
 
 			{#if torneo.soyHost}
-				<h3>¿De qué plataforma?</h3>
+				<h3>Elegí {PLATAFORMAS_TORNEO} plataformas <small>(se juegan en ese orden)</small></h3>
 				<div class="opciones mini-opciones">
 					{#each PLATAFORMAS as p, i (p.id)}
+						{@const orden = torneo.elegidas.indexOf(p.id)}
 						<button
 							class="opcion-plataforma {p.id}"
-							class:elegida={p.id === torneo.torneo.plataforma}
+							class:elegida={orden >= 0}
 							style="--i: {i}"
 							onclick={() => torneo.elegirPlataforma(p.id)}
 						>
 							<span class="nombre-plataforma">{p.nombre}</span>
-							{#if p.id === torneo.torneo.plataforma}<span class="etiqueta-ultima">elegida</span>{/if}
+							{#if orden >= 0}<span class="etiqueta-ultima">{['Primera', 'Segunda', 'Tercera'][orden]} elegida</span>{/if}
 						</button>
 					{/each}
 				</div>
@@ -152,7 +153,7 @@
 				</button>
 				<p class="ayuda-arranque">
 					{#if torneo.cantidad < MIN_JUGADORES}Faltan {MIN_JUGADORES - torneo.cantidad} para poder empezar.
-					{:else if !torneo.torneo.plataforma}Elegí la plataforma y arrancan.
+					{:else if torneo.elegidas.length < PLATAFORMAS_TORNEO}Elegí {PLATAFORMAS_TORNEO - torneo.elegidas.length} {PLATAFORMAS_TORNEO - torneo.elegidas.length === 1 ? 'plataforma más' : 'plataformas más'} y arrancan.
 					{:else}{JUEGOS_TORNEO} juegos para todos, gana el que más puntos haga.{/if}
 				</p>
 				{#if torneo.error}<p class="error-form" role="alert">{torneo.error}</p>{/if}
@@ -160,6 +161,9 @@
 				<div class="estado-rival listo">
 					<span class="spinner"></span> Esperando que {nombreHost} arranque el torneo…
 				</div>
+				{#if torneo.elegidas.length > 0}
+					<p class="ayuda-arranque">Plataformas: {torneo.elegidas.map(nombrePlataforma).join(' → ')}</p>
+				{/if}
 			{/if}
 		</section>
 	{:else if torneo.pantalla === 'jugando' && ronda}

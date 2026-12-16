@@ -110,7 +110,7 @@ service cloud.firestore {
           && soloCambia(['invitado', 'invitadoNombre'])
           && request.resource.data.invitado == request.auth.uid
           && request.resource.data.invitadoNombre == suNombre(request.auth.uid))
-        // el host elige plataforma, arranca, sube sus resultados y arma la revancha
+        // el host elige las plataformas, arranca, sube sus resultados y arma la revancha
         || (request.auth.uid == resource.data.host
           && soloCambia(['plataforma', 'estado', 'juegos', 'resHost', 'revanchaHost', 'nuevaSala'])
           && request.resource.data.plataforma in [null, 'playstation', 'xbox', 'pc', 'nintendo']
@@ -131,6 +131,12 @@ service cloud.firestore {
       return p in [null, 'playstation', 'xbox', 'pc', 'nintendo'];
     }
 
+    // las del torneo: hasta 3, sin repetir
+    function plataformasValidas(l) {
+      return l is list && l.size() <= 3 && l.toSet().size() == l.size()
+        && l.toSet().hasOnly(['playstation', 'xbox', 'pc', 'nintendo']);
+    }
+
     // lo que cambio en el mapa de jugadores es solo lo mio
     function soloMiFila() {
       return soloCambia(['jugadores'])
@@ -144,15 +150,15 @@ service cloud.firestore {
         && fila.res is list && fila.res.size() <= 10;
     }
 
-    // torneos/{codigo} -> { host, plataforma, estado, juegos, jugadores: { uid: { nombre, res } }, siguiente? }
+    // torneos/{codigo} -> { host, plataformas, estado, juegos, jugadores: { uid: { nombre, res } }, siguiente? }
     match /torneos/{codigo} {
       allow read: if logueado();
       allow create: if logueado()
         && codigo.matches('[A-Z0-9]{5}')
-        && request.resource.data.keys().hasOnly(['host', 'plataforma', 'estado', 'juegos', 'jugadores', 'creado'])
+        && request.resource.data.keys().hasOnly(['host', 'plataformas', 'estado', 'juegos', 'jugadores', 'creado'])
         && request.resource.data.host == request.auth.uid
         && request.resource.data.estado == 'esperando'
-        && plataformaValida(request.resource.data.plataforma)
+        && plataformasValidas(request.resource.data.plataformas)
         && request.resource.data.juegos.size() == 0
         && request.resource.data.jugadores.keys().hasOnly([request.auth.uid])
         && filaValida(request.resource.data.jugadores[request.auth.uid], suNombre(request.auth.uid))
@@ -170,10 +176,10 @@ service cloud.firestore {
           && request.auth.uid in resource.data.jugadores
           && soloMiFila()
           && filaValida(request.resource.data.jugadores[request.auth.uid], resource.data.jugadores[request.auth.uid].nombre))
-        // el host elige plataforma, arranca (con 3 o mas), cierra o avisa el torneo siguiente
+        // el host elige las plataformas, arranca (con 3 o mas), cierra o avisa el torneo siguiente
         || (request.auth.uid == resource.data.host
-          && soloCambia(['plataforma', 'estado', 'juegos', 'siguiente'])
-          && plataformaValida(request.resource.data.plataforma)
+          && soloCambia(['plataformas', 'estado', 'juegos', 'siguiente'])
+          && plataformasValidas(request.resource.data.plataformas)
           && request.resource.data.estado in ['esperando', 'jugando', 'terminado']
           && (request.resource.data.estado != 'jugando' || resource.data.jugadores.size() >= 3)
           && request.resource.data.juegos.size() <= 10)
@@ -181,16 +187,16 @@ service cloud.firestore {
       allow delete: if logueado() && request.auth.uid == resource.data.host;
     }
 
-    // ---------- elegi tu favorito: votos por año, cambian cada semana ----------
+    // ---------- elegi tu favorito: votos por año, cambian cada dia ----------
 
-    // numero de semana desde 1970 (el mismo calculo que votos.js)
-    function semanaActual() {
-      return string(int(request.time.toMillis() / 604800000));
+    // numero de dia desde 1970, a la medianoche de argentina (el mismo calculo que votos.js)
+    function diaActual() {
+      return string(int((request.time.toMillis() - 10800000) / 86400000));
     }
 
-    // mi voto de esta semana en ese año
+    // mi voto de hoy en ese año
     function miVoto(anio) {
-      return /databases/$(database)/documents/votos/$(anio)/votantes/$(semanaActual() + '_' + request.auth.uid);
+      return /databases/$(database)/documents/votos/$(anio)/votantes/$(diaActual() + '_' + request.auth.uid);
     }
 
     // solo se puede sumar si en esta misma escritura me anoto como votante (y no habia votado)
@@ -208,16 +214,16 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if votoNuevo(anio);
 
-      // votos/{año}/semanas/{semana} -> { conteo }: solo la semana actual
-      match /semanas/{semana} {
+      // votos/{año}/dias/{dia} -> { conteo }: solo el de hoy
+      match /dias/{dia} {
         allow read: if true;
-        allow create, update: if semana == semanaActual() && votoNuevo(anio);
+        allow create, update: if dia == diaActual() && votoNuevo(anio);
       }
 
-      // votos/{año}/votantes/{semana}_{uid} -> { juego }: no se puede cambiar ni borrar
+      // votos/{año}/votantes/{dia}_{uid} -> { juego }: no se puede cambiar ni borrar
       match /votantes/{id} {
         allow read: if logueado() && id.matches('[0-9]+_' + request.auth.uid);
-        allow create: if logueado() && id == semanaActual() + '_' + request.auth.uid
+        allow create: if logueado() && id == diaActual() + '_' + request.auth.uid
           && request.resource.data.keys().hasOnly(['juego'])
           && request.resource.data.juego is string && request.resource.data.juego.size() <= 40;
       }

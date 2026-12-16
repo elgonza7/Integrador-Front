@@ -19,5 +19,6 @@ export const variables = defineEnvVars({
 	// google adsense (opcionales): sin esto las barras muestran el espacio reservado
 	ADSENSE_CLIENT: { public: true, static: true, schema: opcional },
 	ADSENSE_SLOT_IZQUIERDA: { public: true, static: true, schema: opcional },
-	ADSENSE_SLOT_DERECHA: { public: true, static: true, schema: opcional }
+	ADSENSE_SLOT_DERECHA: { public: true, static: true, schema: opcional },
+	ADSENSE_SLOT_CELU: { public: true, static: true, schema: opcional }
 });

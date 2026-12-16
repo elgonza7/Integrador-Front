@@ -1,7 +1,7 @@
 /** @typedef {import('#lib/servicios/api.js').Juego} Juego */
 
 export const POR_AÑO = 8;
-// de cuantos juegos (los mas populares del año) se sortean los 8 de la semana
+// de cuantos juegos (los mas populares del año) se sortean los 8 del dia
 const SORTEO_ENTRE = 24;
 // con menos votos que esto, el top del año lo decide igdb
 export const VOTOS_MINIMOS = 5;
@@ -20,7 +20,7 @@ function generador(semilla) {
 }
 
 /**
- * mezcla con semilla: misma semilla, mismo orden (asi toda la semana son los mismos para todos)
+ * mezcla con semilla: misma semilla, mismo orden (asi todo el dia son los mismos para todos)
  * @template T @param {T[]} lista @param {number} semilla
  */
 function mezclarConSemilla(lista, semilla) {
@@ -49,11 +49,11 @@ export function agruparPorAño(juegos) {
 }
 
 /**
- * los 8 de esta semana de un año: sorteados entre los 24 mas populares
- * @param {Juego[]} delAño ya ordenados por popularidad @param {number} año @param {number} semana
+ * los 8 de hoy de un año: sorteados entre los 24 mas populares
+ * @param {Juego[]} delAño ya ordenados por popularidad @param {number} año @param {number} dia
  */
-export function candidatosDeLaSemana(delAño, año, semana) {
-	return mezclarConSemilla(delAño.slice(0, SORTEO_ENTRE), semana * 10000 + año).slice(0, POR_AÑO);
+export function candidatosDelDia(delAño, año, dia) {
+	return mezclarConSemilla(delAño.slice(0, SORTEO_ENTRE), dia * 10000 + año).slice(0, POR_AÑO);
 }
 
 /** @typedef {{ año: number, juego: Juego, votos: number, total: number, porIgdb: boolean }} Top */

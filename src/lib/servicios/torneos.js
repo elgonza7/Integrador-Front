@@ -10,7 +10,7 @@ import { LARGO_CODIGO } from './salas.js';
 /**
  * @typedef {{
  *   host: string,
- *   plataforma: Plataforma | null,
+ *   plataformas: Plataforma[],
  *   estado: 'esperando' | 'jugando' | 'terminado',
  *   juegos: JuegoSala[],
  *   jugadores: Record<string, Fila>,
@@ -30,17 +30,17 @@ const codigoNuevo = () => Array.from({ length: LARGO_CODIGO }, () => LETRAS[Math
 
 /**
  * crea un torneo con este jugador como host
- * @param {string} nombre @param {Plataforma | null} [plataforma]
+ * @param {string} nombre @param {Plataforma[]} [plataformas] en el orden que se juegan
  * @returns {Promise<string>} el codigo
  */
-export async function crearTorneo(nombre, plataforma = null) {
+export async function crearTorneo(nombre, plataformas = []) {
 	const uid = await obtenerUid();
 	for (let i = 0; i < 5; i++) {
 		const codigo = codigoNuevo();
 		if ((await getDoc(ref(codigo))).exists()) continue;
 		await setDoc(ref(codigo), {
 			host: uid,
-			plataforma,
+			plataformas,
 			estado: 'esperando',
 			juegos: [],
 			jugadores: { [uid]: { nombre, res: [] } },
@@ -77,8 +77,8 @@ export async function unirseATorneo(codigo, nombre) {
 export const escucharTorneo = (codigo, alCambiar, alFallar) =>
 	onSnapshot(ref(codigo), (snap) => alCambiar(snap.exists() ? /** @type {Torneo} */ (snap.data()) : null), alFallar);
 
-/** @param {string} codigo @param {Plataforma} plataforma */
-export const elegirPlataformaTorneo = (codigo, plataforma) => updateDoc(ref(codigo), { plataforma });
+/** @param {string} codigo @param {Plataforma[]} plataformas */
+export const elegirPlataformasTorneo = (codigo, plataformas) => updateDoc(ref(codigo), { plataformas });
 
 /** el host arranca con los juegos para todos @param {string} codigo @param {JuegoSala[]} juegos */
 export const empezarTorneo = (codigo, juegos) => updateDoc(ref(codigo), { juegos, estado: 'jugando' });

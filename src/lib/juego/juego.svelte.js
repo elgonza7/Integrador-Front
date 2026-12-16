@@ -1,5 +1,6 @@
 import { leer, guardar, borrarTodo } from '#lib/utilidades/storage.js';
 import { obtenerJuegos, obtenerPistas } from '#lib/servicios/api.js';
+import { pistasExtra } from '#lib/datos/ayudas.js';
 import { guardarPuntaje, renombrarEnRankings } from '#lib/servicios/ranking.js';
 import { obtenerMiNombre, elegirNombre, nombreGuardado } from '#lib/servicios/identidad.js';
 import {
@@ -21,7 +22,7 @@ import {
 /** @typedef {'jugando' | 'acertado' | 'fallado'} EstadoRonda */
 /** @typedef {import('#lib/juego/constants.js').Modo} Plataforma */
 // inicio = cuando aparecio la tapa, tiempo = cuanto tardo en resolverla (ms)
-/** @typedef {{ juego: Juego, linea: number[], intentos: number[], estado: EstadoRonda, puntos: number, pistasCompradas?: number[], inicio?: number | null, tiempo?: number }} Ronda */
+/** @typedef {{ juego: Juego, linea: number[], intentos: number[], estado: EstadoRonda, puntos: number, pistasCompradas?: number[], textosPistas?: Record<number, string>, inicio?: number | null, tiempo?: number }} Ronda */
 /** @typedef {{ hardcore: boolean, plataforma: Plataforma, rondas: Ronda[], actual: number, guardada: boolean }} Sesion */
 /** @typedef {'nada' | 'guardando' | 'error'} EstadoGuardado */
 
@@ -65,6 +66,14 @@ const NIVELES_PISTA = [
 	{ clave: 'medio', titulo: 'Pista' },
 	{ clave: 'regalada', titulo: 'Última esperanza' }
 ];
+
+// numerito corto para acordarme que pistas ya vio, sin guardar el texto entero
+/** @param {string} texto */
+function huella(texto) {
+	let h = 5381;
+	for (let i = 0; i < texto.length; i++) h = ((h * 33) ^ texto.charCodeAt(i)) >>> 0;
+	return h.toString(36);
+}
 
 /** @param {Sesion} sesion */
 function usaRespaldo(sesion) {
@@ -111,8 +120,36 @@ class EstadoJuego {
 
 	// en hardcore no hay pistas
 	hayPistas = $derived(
-		!!this.sesion && !this.sesion.hardcore && this.ronda?.estado === 'jugando' && !!this.pistas[this.ronda.juego.año]
+		!!this.sesion && !this.sesion.hardcore && this.ronda?.estado === 'jugando' && this.#opcionesPista(this.ronda.juego.año, 0).length > 0
 	);
+
+	// todas las pistas posibles de ese año y nivel: la de firestore y las extra del archivo, sin repetir
+	/** @param {number} año @param {number} nivel */
+	#opcionesPista(año, nivel) {
+		const clave = NIVELES_PISTA[nivel]?.clave;
+		if (!clave) return [];
+		const todas = [this.pistas[año]?.[clave], ...(pistasExtra[año]?.[clave] ?? [])];
+		return [...new Set(todas.filter((t) => typeof t === 'string' && t.trim() !== ''))];
+	}
+
+	// elige una al azar, primero entre las que nunca vio. si ya vio todas, vuelve a empezar
+	/** @param {number} año @param {number} nivel */
+	#sortearPista(año, nivel) {
+		const opciones = this.#opcionesPista(año, nivel);
+		if (opciones.length === 0) return null;
+		/** @type {string[]} */
+		let vistas = leer('pistasVistas', []);
+		let nuevas = opciones.filter((t) => !vistas.includes(huella(t)));
+		if (nuevas.length === 0) {
+			const deEsteNivel = new Set(opciones.map(huella));
+			vistas = vistas.filter((h) => !deEsteNivel.has(h));
+			nuevas = opciones;
+		}
+		const texto = nuevas[Math.floor(Math.random() * nuevas.length)];
+		// con 300 alcanza y sobra, asi no crece para siempre
+		guardar('pistasVistas', [...vistas, huella(texto)].slice(-300));
+		return texto;
+	}
 
 	// cada intento tiene su pista: intento 1 la capciosa, intento 2 la media, intento 3 la regalada
 	nivelPista = $derived(this.ronda?.intentos.length ?? 0);
@@ -122,8 +159,10 @@ class EstadoJuego {
 		const ronda = this.ronda;
 		const compradas = ronda?.pistasCompradas ?? [];
 		if (!this.hayPistas || !ronda || compradas.length === 0) return null;
-		const nivel = NIVELES_PISTA[Math.max(...compradas)];
-		return { titulo: nivel.titulo, texto: this.pistas[ronda.juego.año][nivel.clave] };
+		const n = Math.max(...compradas);
+		const nivel = NIVELES_PISTA[n];
+		const texto = ronda.textosPistas?.[n] ?? this.pistas[ronda.juego.año]?.[nivel.clave] ?? this.#opcionesPista(ronda.juego.año, n)[0];
+		return texto ? { titulo: nivel.titulo, texto } : null;
 	});
 
 	// lo que cuesta la pista de este intento, o null si ya la compro
@@ -210,6 +249,8 @@ class EstadoJuego {
 		const ronda = this.ronda;
 		const costo = this.costoProximaPista;
 		if (!ronda || costo === null) return;
+		const texto = this.#sortearPista(ronda.juego.año, this.nivelPista);
+		if (texto) ronda.textosPistas = { ...(ronda.textosPistas ?? {}), [this.nivelPista]: texto };
 		ronda.pistasCompradas = [...(ronda.pistasCompradas ?? []), this.nivelPista];
 		ronda.puntos -= costo;
 		this.#persistir();

@@ -20,7 +20,7 @@ const ARCHIVOS = {
 /** @typedef {keyof typeof ARCHIVOS} NombreSonido */
 
 // todo junto mas bajito, nadie va a ponerse a configurar el volumen
-const VOLUMEN_GENERAL = 0.45;
+const VOLUMEN_GENERAL = 0.25;
 
 class Sonido {
 	activo = $state(leer('sonido', true));

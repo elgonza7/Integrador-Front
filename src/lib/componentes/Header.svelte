@@ -3,6 +3,7 @@
 	import { Tween } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import { tema } from '#lib/utilidades/tema.svelte.js';
+	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 	import { nombrePlataforma } from '#lib/utilidades/formato.js';
 	/**
 	 * @type {{
@@ -61,6 +62,24 @@
 					{/if}
 				</span>
 			{/key}
+		</button>
+		<!-- mutear al toque, sin entrar a configuracion -->
+		<button
+			class="btn-icono"
+			aria-label={sonido.activo ? 'Silenciar sonido' : 'Activar sonido'}
+			aria-pressed={!sonido.activo}
+			title={sonido.activo ? 'Silenciar' : 'Activar sonido'}
+			data-sin-click
+			onclick={() => sonido.alternar()}
+		>
+			<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+				<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" />
+				{#if sonido.activo}
+					<path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+				{:else}
+					<path d="m16 9.5 5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+				{/if}
+			</svg>
 		</button>
 		<button class="btn-icono engranaje" aria-label="Configuración" title="Configuración" onclick={onConfig}>
 			<!-- engranaje con 8 dientes, distinto al sol que es circulo con rayitas -->

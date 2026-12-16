@@ -4,6 +4,8 @@
 	import '#lib/componentes/estilos/botones.css';
 	import '#lib/componentes/estilos/comunes.css';
 	import '#lib/componentes/estilos/animaciones.css';
+	import { page } from '$app/state';
+	import Publicidad from '#lib/componentes/Publicidad.svelte';
 
 	/** @type {{children: import('svelte').Snippet}} */
 	let { children } = $props();
@@ -21,3 +23,9 @@
 </svelte:head>
 
 {@render children()}
+
+<!-- en el admin no van -->
+{#if !page.url.pathname.startsWith('/admin')}
+	<Publicidad lado="izquierda" />
+	<Publicidad lado="derecha" />
+{/if}

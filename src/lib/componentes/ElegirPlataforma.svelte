@@ -13,19 +13,20 @@
 	 */
 	let { hardcore, ultima, onElegir } = $props();
 
-	// online: unirse con el codigo que te pasaron
+	// online: unirse con el codigo que te pasaron (1v1 o torneo)
 	let codigo = $state('');
+	let codigoTorneo = $state('');
 	let errorCodigo = $state('');
 
-	/** @param {SubmitEvent} e */
-	function unirse(e) {
+	/** @param {SubmitEvent} e @param {string} valor @param {'sala' | 'torneo'} a */
+	function unirse(e, valor, a) {
 		e.preventDefault();
-		const limpio = codigo.trim().toUpperCase();
+		const limpio = valor.trim().toUpperCase();
 		if (!codigoValido(limpio)) {
 			errorCodigo = 'El código son ' + LARGO_CODIGO + ' letras o números.';
 			return;
 		}
-		goto('/sala/' + limpio);
+		goto(`/${a}/${limpio}`);
 	}
 </script>
 
@@ -64,34 +65,63 @@
 		{/each}
 	</div>
 
-	<!-- online 1v1 -->
-	<div class="online" style="--i: 3">
-		<div class="separador"><span>o jugá contra alguien</span></div>
-		<h3>Online 1 vs 1</h3>
-		<p class="ayuda-plataforma">Al mejor de 3 rondas, 3 juegos por ronda. Pasale el código o el link a tu rival.</p>
-		<div class="acciones-online">
-			<a class="btn-primario crear" href="/sala/nueva">Crear partida</a>
-			<form class="unirse" onsubmit={unirse}>
-				<input
-					class="input"
-					bind:value={codigo}
-					oninput={() => (errorCodigo = '')}
-					maxlength={LARGO_CODIGO}
-					placeholder="Código"
-					aria-label="Código de la sala"
-					autocomplete="off"
-				/>
-				<button class="btn-secundario" type="submit">Unirse</button>
-			</form>
+	<!-- abajo, lado a lado: online a la izquierda y favoritos a la derecha -->
+	<div class="modos-extra">
+		<div class="tarjeta-modo online" style="--i: 3">
+			<h3>Online</h3>
+			<div class="fila-modo">
+				<div class="texto-modo">
+					<strong>1 vs 1</strong>
+					<small>Al mejor de 3 rondas</small>
+				</div>
+				<div class="acciones-online">
+					<a class="btn-primario crear" href="/sala/nueva">Crear</a>
+					<form class="unirse" onsubmit={(e) => unirse(e, codigo, 'sala')}>
+						<input
+							class="input"
+							bind:value={codigo}
+							oninput={() => (errorCodigo = '')}
+							maxlength={LARGO_CODIGO}
+							placeholder="Código"
+							aria-label="Código de la sala 1 vs 1"
+							autocomplete="off"
+						/>
+						<button class="btn-secundario" type="submit">Unirse</button>
+					</form>
+				</div>
+			</div>
+			<div class="fila-modo">
+				<div class="texto-modo">
+					<strong>Torneo</strong>
+					<small>De 3 a 5 amigos</small>
+				</div>
+				<div class="acciones-online">
+					<a class="btn-primario crear" href="/torneo/nuevo">Armar</a>
+					<form class="unirse" onsubmit={(e) => unirse(e, codigoTorneo, 'torneo')}>
+						<input
+							class="input"
+							bind:value={codigoTorneo}
+							oninput={() => (errorCodigo = '')}
+							maxlength={LARGO_CODIGO}
+							placeholder="Código"
+							aria-label="Código del torneo"
+							autocomplete="off"
+						/>
+						<button class="btn-secundario" type="submit">Unirse</button>
+					</form>
+				</div>
+			</div>
+			{#if errorCodigo}<p class="error-form" role="alert">{errorCodigo}</p>{/if}
 		</div>
-		{#if errorCodigo}<p class="error-form" role="alert">{errorCodigo}</p>{/if}
-	</div>
 
-	<!-- elegi tu favorito: votar el mejor juego de cada año -->
-	<div class="online favoritos-inicio" style="--i: 4">
-		<div class="separador"><span>o votá</span></div>
-		<h3>Elegí tu favorito</h3>
-		<p class="ayuda-plataforma">Te mostramos 8 juegos de un año, votás el que más te gusta y ves qué eligió la gente.</p>
-		<a class="btn-secundario crear" href="/favoritos">Jugar</a>
+		<!-- elegi tu favorito: votar el mejor juego de cada año -->
+		<div class="tarjeta-modo favoritos-inicio" style="--i: 4">
+			<h3>Elegí tu favorito</h3>
+			<p class="ayuda-plataforma">8 juegos por año que cambian cada semana. Votá el tuyo y mirá qué eligió la gente.</p>
+			<div class="acciones-online">
+				<a class="btn-primario crear" href="/favoritos">Votar</a>
+				<a class="btn-secundario crear" href="/favoritos/tops">Ver tops</a>
+			</div>
+		</div>
 	</div>
 </section>

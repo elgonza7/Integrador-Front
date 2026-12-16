@@ -268,10 +268,26 @@ class EstadoJuego {
 		this.nuevaPartida();
 	}
 
+	// primera partida: los 2 primeros juegos salen de los 30 mas famosos de la plataforma.
+	// el 1ro de los 15 mas conocidos y el 2do de los otros 15 (un poco mas raros).
+	// como son pocos, dos amigos que entran a la vez casi seguro les tocan los mismos
+	/** @param {Juego[]} pool @param {Juego[]} elegidos @returns {Juego[]} */
+	#paraNovato(pool, elegidos) {
+		const famosos = [...pool].sort((a, b) => (b.popularidad ?? 0) - (a.popularidad ?? 0)).slice(0, 30);
+		if (famosos.length < 30) return elegidos;
+		const primero = mezclar(famosos.slice(0, 15))[0];
+		const segundo = mezclar(famosos.slice(15))[0];
+		// los otros 2 quedan como siempre, sin repetir los de arriba
+		const resto = elegidos.filter((j) => j.id !== primero.id && j.id !== segundo.id);
+		return [primero, segundo, ...resto].slice(0, JUEGOS_POR_SESION);
+	}
+
 	/** @param {Plataforma} plataforma @returns {Sesion} */
 	#crearSesion(plataforma) {
 		const pool = this.#pool.filter((j) => j.plataformas?.includes(plataforma));
 		// trato de no repetir juegos que salieron en las ultimas partidas
+		// si nunca jugo no hay 'recientes' guardados: es su primera partida
+		const primeraVez = leer('recientes', null) === null;
 		/** @type {Set<Juego['id']>} */
 		const recientes = new Set(leer('recientes', []));
 		let candidatos = pool.filter((j) => !recientes.has(j.id));
@@ -280,7 +296,8 @@ class EstadoJuego {
 			recientes.clear();
 		}
 
-		const elegidos = mezclar(candidatos).slice(0, JUEGOS_POR_SESION);
+		let elegidos = mezclar(candidatos).slice(0, JUEGOS_POR_SESION);
+		if (primeraVez && !this.hardcore) elegidos = this.#paraNovato(pool, elegidos);
 		guardar('recientes', [...recientes, ...elegidos.map((j) => j.id)].slice(-60));
 
 		return {

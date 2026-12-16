@@ -5,7 +5,8 @@
 	import '#lib/componentes/estilos/favoritos.css';
 	import { onMount } from 'svelte';
 	import { obtenerJuegos } from '#lib/servicios/api.js';
-	import { obtenerVotos, miVoto, votar } from '#lib/servicios/votos.js';
+	import { obtenerVotos, miVoto, votar, semanaActual, diasParaCambio } from '#lib/servicios/votos.js';
+	import { POR_AÑO, agruparPorAño, candidatosDeLaSemana } from '#lib/juego/favoritos.js';
 	import { mezclar } from '#lib/juego/juego.svelte.js';
 	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 	import Portada from '#lib/componentes/base/Portada.svelte';
@@ -13,7 +14,6 @@
 
 	/** @typedef {import('#lib/servicios/api.js').Juego} Juego */
 
-	const POR_AÑO = 8;
 	// cuanto tarda en entrar cada tapa
 	// cada cuanto cae una carta nueva
 	const PASO_MS = 3000;
@@ -43,6 +43,7 @@
 	let error = $state('');
 
 	const año = $derived(años[indice]);
+	const dias = diasParaCambio();
 	const total = $derived(votos ? juegos.reduce((s, j) => s + (votos?.[String(j.id)] ?? 0), 0) : 0);
 	/** @param {Juego} j */
 	const porcentaje = (j) => (total ? Math.round(((votos?.[String(j.id)] ?? 0) * 100) / total) : 0);
@@ -64,17 +65,13 @@
 	async function cargar() {
 		try {
 			const { juegos: todos } = await obtenerJuegos();
-			// los 8 mas populares de cada año (los mas votados en igdb)
-			for (const j of todos) {
-				if (!porAño.has(j.año)) porAño.set(j.año, []);
-				porAño.get(j.año)?.push(j);
-			}
-			for (const [a, lista] of porAño) {
-				lista.sort((x, y) => (y.popularidad ?? 0) - (x.popularidad ?? 0));
-				porAño.set(a, lista.slice(0, POR_AÑO));
+			// cada semana salen otros 8 por año, sorteados entre los mas populares de ese año
+			const semana = semanaActual();
+			for (const [a, lista] of agruparPorAño(todos)) {
+				if (lista.length >= POR_AÑO) porAño.set(a, candidatosDeLaSemana(lista, a, semana));
 			}
 			// del 2000 para adelante
-			años = [...porAño.keys()].filter((a) => (porAño.get(a)?.length ?? 0) >= POR_AÑO).sort((a, b) => a - b);
+			años = [...porAño.keys()].sort((a, b) => a - b);
 			if (años.length === 0) throw new Error('No hay juegos');
 			estado = 'listo';
 			await mostrarAño();
@@ -198,14 +195,14 @@
 					<div class="año-y-progreso">
 						<small>Elegí tu favorito de</small>
 						<h1 class="año-grande">{año}</h1>
-						<small class="cuantos-años">{indice + 1} de {años.length}</small>
+						<small class="cuantos-años">{indice + 1} de {años.length} · cambian en {dias} {dias === 1 ? 'día' : 'días'}</small>
 					</div>
 					<div class="lado-derecho">
 						{#if votos && ganador}
 							<p class="veredicto-favorito">
 								{#if acerte}¡Elegiste el favorito de la gente! 🎉
 								{:else}El favorito es <strong>{ganador.nombre}</strong> con {porcentaje(ganador)}%{/if}
-								<small>{votoViejo ? 'Ya votaste este año · ' : ''}{total} {total === 1 ? 'voto' : 'votos'} en total</small>
+								<small>{votoViejo ? 'Ya votaste esta semana · ' : ''}{total} {total === 1 ? 'voto' : 'votos'} esta semana</small>
 							</p>
 							<button class="btn-primario" onclick={siguiente}>
 								{indice + 1 < años.length ? `Siguiente: ${años[indice + 1]} →` : 'Volver a empezar'}{#if faltan !== null}<span class="cuenta"> ({faltan})</span>{/if}

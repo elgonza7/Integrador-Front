@@ -286,3 +286,62 @@
 		animation-duration: 0.9s !important;
 	}
 }
+
+/* ---------- tops por año ---------- */
+.tops {
+	width: 100%;
+	padding: 0.5rem 0 3rem;
+	text-align: center;
+}
+.tops h1 {
+	margin: 0;
+	font-size: 1.8rem;
+	letter-spacing: -0.02em;
+}
+.tops .ayuda-tops {
+	margin: 0.4rem auto 1.5rem;
+	max-width: 520px;
+	color: var(--gris);
+}
+.lista-tops {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+	gap: 1rem;
+}
+.lista-tops .top {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.75rem;
+	border-radius: 16px;
+	background: var(--superficie);
+	border: 1.5px solid var(--linea);
+	animation: subir 0.4s ease both;
+	animation-delay: calc(var(--i) * 40ms);
+}
+.lista-tops .año-top {
+	font-size: 1.3rem;
+	font-weight: 900;
+	color: var(--naranja);
+}
+.lista-tops .portada {
+	width: 100%;
+}
+.lista-tops .nombre-top {
+	font-size: 0.9rem;
+	line-height: 1.2;
+}
+.lista-tops .votos-top {
+	color: var(--gris);
+	font-size: 0.78rem;
+}
+@media (max-width: 520px) {
+	.lista-tops {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.6rem;
+	}
+}

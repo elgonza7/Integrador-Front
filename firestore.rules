@@ -124,22 +124,99 @@ service cloud.firestore {
       allow delete: if logueado() && request.auth.uid == resource.data.host;
     }
 
-    // ---------- elegi tu favorito: votos por año ----------
+    // ---------- torneo: de 3 a 5 amigos, todos juegan los mismos juegos ----------
 
-    // votos/{año} -> { conteo: { idJuego: n } }. solo se suma 1 al juego que vota, y una vez por persona
-    match /votos/{anio} {
-      allow read: if true;
-      allow create, update: if logueado()
+    function plataformaValida(p) {
+      return p in [null, 'playstation', 'xbox', 'pc'];
+    }
+
+    // lo que cambio en el mapa de jugadores es solo lo mio
+    function soloMiFila() {
+      return soloCambia(['jugadores'])
+        && request.resource.data.jugadores.diff(resource.data.jugadores).affectedKeys().hasOnly([request.auth.uid]);
+    }
+
+    // mi fila: { nombre, res } con mi nombre de verdad y hasta 10 resultados
+    function filaValida(fila, nombre) {
+      return fila.keys().hasOnly(['nombre', 'res'])
+        && fila.nombre == nombre
+        && fila.res is list && fila.res.size() <= 10;
+    }
+
+    // torneos/{codigo} -> { host, plataforma, estado, juegos, jugadores: { uid: { nombre, res } }, siguiente? }
+    match /torneos/{codigo} {
+      allow read: if logueado();
+      allow create: if logueado()
+        && codigo.matches('[A-Z0-9]{5}')
+        && request.resource.data.keys().hasOnly(['host', 'plataforma', 'estado', 'juegos', 'jugadores', 'creado'])
+        && request.resource.data.host == request.auth.uid
+        && request.resource.data.estado == 'esperando'
+        && plataformaValida(request.resource.data.plataforma)
+        && request.resource.data.juegos.size() == 0
+        && request.resource.data.jugadores.keys().hasOnly([request.auth.uid])
+        && filaValida(request.resource.data.jugadores[request.auth.uid], suNombre(request.auth.uid))
+        && request.resource.data.jugadores[request.auth.uid].res.size() == 0;
+      allow update: if logueado() && (
+        // entra uno nuevo: solo mientras esperan y hasta 5
+        (resource.data.estado == 'esperando'
+          && !(request.auth.uid in resource.data.jugadores)
+          && soloMiFila()
+          && request.resource.data.jugadores.size() <= 5
+          && filaValida(request.resource.data.jugadores[request.auth.uid], suNombre(request.auth.uid))
+          && request.resource.data.jugadores[request.auth.uid].res.size() == 0)
+        // un jugador sube sus resultados mientras se juega
+        || (resource.data.estado == 'jugando'
+          && request.auth.uid in resource.data.jugadores
+          && soloMiFila()
+          && filaValida(request.resource.data.jugadores[request.auth.uid], resource.data.jugadores[request.auth.uid].nombre))
+        // el host elige plataforma, arranca (con 3 o mas), cierra o avisa el torneo siguiente
+        || (request.auth.uid == resource.data.host
+          && soloCambia(['plataforma', 'estado', 'juegos', 'siguiente'])
+          && plataformaValida(request.resource.data.plataforma)
+          && request.resource.data.estado in ['esperando', 'jugando', 'terminado']
+          && (request.resource.data.estado != 'jugando' || resource.data.jugadores.size() >= 3)
+          && request.resource.data.juegos.size() <= 10)
+      );
+      allow delete: if logueado() && request.auth.uid == resource.data.host;
+    }
+
+    // ---------- elegi tu favorito: votos por año, cambian cada semana ----------
+
+    // numero de semana desde 1970 (el mismo calculo que votos.js)
+    function semanaActual() {
+      return string(int(request.time.toMillis() / 604800000));
+    }
+
+    // mi voto de esta semana en ese año
+    function miVoto(anio) {
+      return /databases/$(database)/documents/votos/$(anio)/votantes/$(semanaActual() + '_' + request.auth.uid);
+    }
+
+    // solo se puede sumar si en esta misma escritura me anoto como votante (y no habia votado)
+    function votoNuevo(anio) {
+      return logueado()
         && anio.matches('20[0-9]{2}')
         && request.resource.data.keys().hasOnly(['conteo'])
-        && !exists(/databases/$(database)/documents/votos/$(anio)/votantes/$(request.auth.uid))
-        && existsAfter(/databases/$(database)/documents/votos/$(anio)/votantes/$(request.auth.uid))
-        && sumaUno(getAfter(/databases/$(database)/documents/votos/$(anio)/votantes/$(request.auth.uid)).data.juego);
+        && !exists(miVoto(anio))
+        && existsAfter(miVoto(anio))
+        && sumaUno(getAfter(miVoto(anio)).data.juego);
+    }
 
-      // votos/{año}/votantes/{uid} -> { juego }: no se puede cambiar ni borrar
-      match /votantes/{uid} {
-        allow read: if logueado() && request.auth.uid == uid;
-        allow create: if logueado() && request.auth.uid == uid
+    // votos/{año} -> { conteo }: el total de siempre (para los tops)
+    match /votos/{anio} {
+      allow read: if true;
+      allow create, update: if votoNuevo(anio);
+
+      // votos/{año}/semanas/{semana} -> { conteo }: solo la semana actual
+      match /semanas/{semana} {
+        allow read: if true;
+        allow create, update: if semana == semanaActual() && votoNuevo(anio);
+      }
+
+      // votos/{año}/votantes/{semana}_{uid} -> { juego }: no se puede cambiar ni borrar
+      match /votantes/{id} {
+        allow read: if logueado() && id.matches('[0-9]+_' + request.auth.uid);
+        allow create: if logueado() && id == semanaActual() + '_' + request.auth.uid
           && request.resource.data.keys().hasOnly(['juego'])
           && request.resource.data.juego is string && request.resource.data.juego.size() <= 40;
       }

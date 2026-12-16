@@ -1,15 +1,24 @@
 import { initializeApp } from 'firebase/app';
 import { getFirestore, connectFirestoreEmulator } from 'firebase/firestore';
 import { getAuth, connectAuthEmulator } from 'firebase/auth';
+import {
+	FIREBASE_API_KEY,
+	FIREBASE_AUTH_DOMAIN,
+	FIREBASE_PROJECT_ID,
+	FIREBASE_STORAGE_BUCKET,
+	FIREBASE_MESSAGING_SENDER_ID,
+	FIREBASE_APP_ID
+} from '$app/env/public';
 
-// la config de firebase web es publica, lo que protege los datos son las reglas (firestore.rules)
+// las claves vienen de variables de entorno (.env y vercel), no quedan escritas en el codigo.
+// igual el navegador las ve: lo que protege los datos son las reglas (firestore.rules)
 const firebaseConfig = {
-	apiKey: 'AIzaSyAJVgKcZ7Exy499-GPx5BN3_6vOmzdzbK8',
-	authDomain: 'frontend-93c8b.firebaseapp.com',
-	projectId: 'frontend-93c8b',
-	storageBucket: 'frontend-93c8b.firebasestorage.app',
-	messagingSenderId: '192824255098',
-	appId: '1:192824255098:web:830c36a2851bb3327211c3'
+	apiKey: FIREBASE_API_KEY,
+	authDomain: FIREBASE_AUTH_DOMAIN,
+	projectId: FIREBASE_PROJECT_ID,
+	storageBucket: FIREBASE_STORAGE_BUCKET,
+	messagingSenderId: FIREBASE_MESSAGING_SENDER_ID,
+	appId: FIREBASE_APP_ID
 };
 
 // una sola conexion para todo: ranking, login y juegos del admin

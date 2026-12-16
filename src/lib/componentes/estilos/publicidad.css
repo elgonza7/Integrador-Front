@@ -1,0 +1,50 @@
+/* van fijas a los costados, afuera de la columna del juego (que mide 1080px),
+   asi nunca tapan nada. solo aparecen si la pantalla es bien ancha */
+.publicidad {
+	display: none;
+}
+
+@media (min-width: 1480px) and (min-height: 700px) {
+	.publicidad {
+		position: fixed;
+		top: 50%;
+		translate: 0 -50%;
+		width: 160px;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 0.3rem;
+		z-index: 1;
+		pointer-events: auto;
+	}
+	.publicidad.izquierda {
+		left: calc((100vw - 1080px) / 4 - 80px);
+	}
+	.publicidad.derecha {
+		right: calc((100vw - 1080px) / 4 - 80px);
+	}
+}
+
+.publicidad > small {
+	font-size: 0.65rem;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--gris);
+}
+
+.espacio-anuncio {
+	width: 160px;
+	height: 600px;
+	max-height: calc(100dvh - 120px);
+	border-radius: 12px;
+	border: 1.5px dashed var(--linea);
+	background: var(--superficie-2);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3rem;
+	color: var(--gris);
+	font-size: 0.85rem;
+	opacity: 0.8;
+}

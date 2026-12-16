@@ -1,7 +1,7 @@
 .elegir-plataforma {
 	flex: 1;
 	width: 100%;
-	max-width: 720px;
+	max-width: 680px;
 	margin: 0 auto;
 	padding: 0.25rem 0 2rem;
 	display: flex;
@@ -14,13 +14,14 @@
 
 .elegir-plataforma h2 {
 	margin: 0;
-	font-size: 1.6rem;
+	font-size: 1.4rem;
 	letter-spacing: -0.02em;
 }
 
 .elegir-plataforma .ayuda-plataforma {
-	margin: 0.4rem 0 1.25rem;
+	margin: 0.3rem 0 0.9rem;
 	color: var(--gris);
+	font-size: 0.92rem;
 	max-width: 420px;
 }
 
@@ -41,8 +42,8 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 0.75rem;
-	padding: 1.75rem 1rem 1.5rem;
+	gap: 0.5rem;
+	padding: 1.1rem 0.8rem 1rem;
 	border: 2px solid var(--linea);
 	border-radius: 18px;
 	background: var(--superficie);
@@ -65,7 +66,7 @@
 }
 
 .opcion-plataforma .nombre-plataforma {
-	font-size: 1.15rem;
+	font-size: 1.05rem;
 	font-weight: 800;
 	color: var(--texto);
 }
@@ -92,52 +93,63 @@
 	}
 }
 
-/* ---------- online 1v1 ---------- */
-.elegir-plataforma .online {
+/* ---------- abajo: online y favoritos lado a lado ---------- */
+.elegir-plataforma .modos-extra {
 	width: 100%;
-	margin-top: 1.5rem;
+	margin-top: 1.25rem;
+	display: grid;
+	grid-template-columns: 1.35fr 1fr;
+	gap: 1rem;
+	text-align: left;
+}
+
+.elegir-plataforma .tarjeta-modo {
 	display: flex;
 	flex-direction: column;
-	align-items: center;
+	gap: 0.7rem;
+	padding: 1rem 1.1rem;
+	border-radius: 18px;
+	border: 1.5px solid var(--linea);
+	background: var(--superficie);
+	box-shadow: var(--sombra);
 	animation: subir 0.35s ease both;
 	animation-delay: calc(var(--i) * 70ms);
 }
 
-.elegir-plataforma .separador {
-	width: 100%;
+.elegir-plataforma .tarjeta-modo h3 {
+	margin: 0;
+	font-size: 1.1rem;
+}
+
+.elegir-plataforma .tarjeta-modo .ayuda-plataforma {
+	margin: 0;
+	font-size: 0.88rem;
+	max-width: none;
+}
+
+.elegir-plataforma .fila-modo {
 	display: flex;
 	align-items: center;
-	gap: 1rem;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.elegir-plataforma .texto-modo {
+	display: flex;
+	flex-direction: column;
+	line-height: 1.2;
+}
+
+.elegir-plataforma .texto-modo small {
 	color: var(--gris);
-	font-size: 0.8rem;
-	font-weight: 600;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	margin-bottom: 1.25rem;
-}
-
-.elegir-plataforma .separador::before,
-.elegir-plataforma .separador::after {
-	content: '';
-	flex: 1;
-	height: 1px;
-	background: var(--linea);
-}
-
-.elegir-plataforma .online h3 {
-	margin: 0;
-	font-size: 1.3rem;
-}
-
-.elegir-plataforma .online .ayuda-plataforma {
-	margin: 0.4rem 0 1.1rem;
+	font-size: 0.78rem;
 }
 
 .elegir-plataforma .acciones-online {
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	gap: 0.75rem;
+	gap: 0.5rem;
 	flex-wrap: wrap;
 }
 
@@ -147,17 +159,28 @@
 
 .elegir-plataforma .unirse {
 	display: flex;
-	gap: 0.5rem;
+	gap: 0.4rem;
 }
 
 .elegir-plataforma .unirse .input {
-	width: 7.5rem;
+	width: 6.5rem;
 	text-transform: uppercase;
 	text-align: center;
-	letter-spacing: 0.2em;
+	letter-spacing: 0.15em;
 	font-weight: 700;
 }
 
-.elegir-plataforma .online .error-form {
-	margin-top: 0.6rem;
+.elegir-plataforma .tarjeta-modo .error-form {
+	margin: 0;
+}
+
+@media (max-width: 720px) {
+	.elegir-plataforma .modos-extra {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.opcion-plataforma svg {
+	width: 34px;
+	height: 34px;
 }

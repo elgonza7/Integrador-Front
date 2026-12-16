@@ -83,7 +83,7 @@
 			</h2>
 			<p>
 				{sala.conexion === 'error'
-					? 'Revisá tu conexión. Si sigue pasando, puede que falten las reglas nuevas en Firestore.'
+					? 'Revisá tu conexión y probá de nuevo.'
 					: 'Pedile a tu rival un código nuevo o creá tu propia sala.'}
 			</p>
 			<a class="btn-primario" href="/">Volver al inicio</a>

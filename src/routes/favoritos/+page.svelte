@@ -148,7 +148,7 @@
 		} catch (e) {
 			console.error(e);
 			elegido = null;
-			error = 'No se pudo guardar tu voto. Revisá tu conexión o que estén publicadas las reglas nuevas.';
+			error = 'No se pudo guardar tu voto. Revisá tu conexión y probá de nuevo.';
 		} finally {
 			enviando = false;
 		}

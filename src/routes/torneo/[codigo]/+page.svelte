@@ -95,7 +95,7 @@
 			</h2>
 			<p>
 				{torneo.conexion === 'error'
-					? 'Revisá tu conexión. Si sigue pasando, puede que falten las reglas nuevas en Firestore.'
+					? 'Revisá tu conexión y probá de nuevo.'
 					: 'Pedile a tus amigos un código nuevo o armá tu propio torneo.'}
 			</p>
 			<a class="btn-primario" href="/">Volver al inicio</a>

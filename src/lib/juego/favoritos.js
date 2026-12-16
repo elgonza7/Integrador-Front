@@ -20,20 +20,6 @@ function generador(semilla) {
 }
 
 /**
- * mezcla con semilla: misma semilla, mismo orden (asi todo el dia son los mismos para todos)
- * @template T @param {T[]} lista @param {number} semilla
- */
-function mezclarConSemilla(lista, semilla) {
-	const azar = generador(semilla);
-	const copia = [...lista];
-	for (let i = copia.length - 1; i > 0; i--) {
-		const j = Math.floor(azar() * (i + 1));
-		[copia[i], copia[j]] = [copia[j], copia[i]];
-	}
-	return copia;
-}
-
-/**
  * agrupa los juegos por año, ordenados del mas popular al menos
  * @param {Juego[]} juegos @returns {Map<number, Juego[]>}
  */
@@ -48,12 +34,28 @@ export function agruparPorAño(juegos) {
 	return porAño;
 }
 
+// un numero "al azar" fijo para cada juego en cada dia
+/** @param {Juego['id']} id @param {number} dia */
+function sorteo(id, dia) {
+	let h = dia >>> 0;
+	for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0;
+	return generador(h)();
+}
+
 /**
- * los 8 de hoy de un año: sorteados entre los 24 mas populares
+ * los 8 de hoy de un año: sorteados entre los 24 mas populares.
+ * cada juego tiene su propio numero del dia y salen los 8 mas bajos. asi, si igdb cambia
+ * un poco la popularidad o aparece un juego nuevo, los demas no se mueven (antes con
+ * mezclar toda la lista cambiaba todo con cualquier cosita)
  * @param {Juego[]} delAño ya ordenados por popularidad @param {number} año @param {number} dia
  */
 export function candidatosDelDia(delAño, año, dia) {
-	return mezclarConSemilla(delAño.slice(0, SORTEO_ENTRE), dia * 10000 + año).slice(0, POR_AÑO);
+	return delAño
+		.slice(0, SORTEO_ENTRE)
+		.map((j) => ({ j, n: sorteo(j.id, dia * 10000 + año) }))
+		.sort((x, y) => x.n - y.n)
+		.slice(0, POR_AÑO)
+		.map((x) => x.j);
 }
 
 /** @typedef {{ año: number, juego: Juego, votos: number, total: number, porIgdb: boolean }} Top */

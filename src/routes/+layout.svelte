@@ -16,6 +16,9 @@
 	const CLICKEABLE = 'button:not(:disabled), a[href], [role="button"]';
 	/** @type {Element | null} */
 	let ultimoHover = null;
+	let ultimaVez = 0;
+	let ultimoX = -1;
+	let ultimoY = -1;
 
 	/** @param {PointerEvent} e */
 	function alPasar(e) {
@@ -23,7 +26,15 @@
 		const el = e.target.closest(CLICKEABLE);
 		if (el === ultimoHover) return;
 		ultimoHover = el;
-		if (el) sonido.hover();
+		// si el mouse no se movio es que el boton se movio solo (animaciones, cuenta regresiva):
+		// eso no cuenta como pasar el mouse. tampoco con el boton apretado, ni mas de uno cada 90ms
+		const quieto = e.clientX === ultimoX && e.clientY === ultimoY;
+		ultimoX = e.clientX;
+		ultimoY = e.clientY;
+		const ahora = performance.now();
+		if (!el || quieto || e.buttons !== 0 || ahora - ultimaVez < 90) return;
+		ultimaVez = ahora;
+		sonido.hover();
 	}
 
 	/** @param {MouseEvent} e */

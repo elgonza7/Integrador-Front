@@ -198,7 +198,7 @@ export class SalaOnline {
 			await avisarNuevaSala(this.codigo, nueva);
 		} catch (error) {
 			console.error('No se pudo armar la revancha:', error);
-			this.errorRevancha = 'No se pudo armar la sala de la revancha. ¿Están publicadas las reglas nuevas en Firestore?';
+			this.errorRevancha = 'No se pudo armar la sala de la revancha. Probá de nuevo.';
 			this.#creandoRevancha = false;
 		}
 	}
@@ -207,7 +207,7 @@ export class SalaOnline {
 		this.errorRevancha = '';
 		await pedirRevanchaSala(this.codigo, this.soyHost).catch((e) => {
 			console.error('No se pudo pedir la revancha:', e);
-			this.errorRevancha = 'No se pudo pedir la revancha. ¿Están publicadas las reglas nuevas en Firestore?';
+			this.errorRevancha = 'No se pudo pedir la revancha. Probá de nuevo.';
 		});
 	}
 

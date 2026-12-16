@@ -199,7 +199,7 @@ export class TorneoOnline {
 			await empezarTorneo(this.codigo, elegidos);
 		} catch (error) {
 			console.error('No se pudo arrancar el torneo:', error);
-			this.error = 'No se pudo arrancar. ¿Están publicadas las reglas nuevas en Firestore?';
+			this.error = 'No se pudo arrancar el torneo. Probá de nuevo.';
 			this.#arrancando = false;
 		}
 	}

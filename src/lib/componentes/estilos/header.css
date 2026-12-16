@@ -181,3 +181,14 @@
 		padding: 0.6rem 0;
 	}
 }
+
+/* el logo es un boton que vuelve al inicio, sin pinta de boton */
+.cabecera .logo-boton {
+	all: unset;
+	cursor: pointer;
+}
+.cabecera .logo-boton:focus-visible {
+	outline: 2px solid var(--naranja);
+	outline-offset: 4px;
+	border-radius: 6px;
+}

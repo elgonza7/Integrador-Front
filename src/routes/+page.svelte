@@ -28,6 +28,12 @@
 		if (!enCurso || confirm('Se pierde la partida que estás jugando. ¿Empezar otra?')) juego.nuevaPartida();
 	}
 
+	// el logo: vuelve a elegir plataforma (si estaba jugando, pregunta)
+	function volverAlInicio() {
+		if (!juego.sesion) return;
+		nuevaDesdeHeader();
+	}
+
 	const cambioPendiente = $derived(
 		!!juego.sesion && !juego.terminada && juego.sesion.hardcore !== juego.hardcore
 	);
@@ -38,6 +44,7 @@
 		puntos={juego.puntosTotales}
 		hardcore={juego.sesion?.hardcore ?? false}
 		plataforma={juego.sesion?.plataforma ?? null}
+		onInicio={volverAlInicio}
 		onRanking={() => (verRanking = true)}
 		onConfig={() => (verConfig = true)}
 		onNuevaPartida={juego.sesion ? nuevaDesdeHeader : null}
@@ -57,7 +64,8 @@
 			mejorPuntaje={juego.mejorPuntaje}
 			onPonerNombre={(n) => juego.ponerNombre(n)}
 			onGuardar={() => juego.guardarEnRanking()}
-			onNuevaPartida={() => juego.nuevaPartida()}
+			onJugarDeNuevo={() => juego.sesion && juego.empezar(juego.sesion.plataforma)}
+			onInicio={() => juego.nuevaPartida()}
 			onVerRanking={() => (verRanking = true)}
 		/>
 	{:else if juego.sesion && juego.ronda}

@@ -6,7 +6,7 @@
 	import FilaRanking from './base/FilaRanking.svelte';
 	import Tabs from './base/Tabs.svelte';
 
-	/** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
+	/** @typedef {import('#lib/juego/constants.js').Modo} Plataforma */
 
 	// arranca mostrando el ranking de la plataforma y el modo que se esta jugando
 	/** @type {{ plataformaInicial: Plataforma, hardcoreInicial: boolean }} */
@@ -44,7 +44,7 @@
 
 <div class="leaderboard">
 	<Tabs
-		opciones={PLATAFORMAS.map((p) => ({ valor: p.id, texto: p.nombre }))}
+		opciones={[...PLATAFORMAS.map((p) => ({ valor: p.id, texto: p.nombre })), { valor: 'azar', texto: 'Al azar' }]}
 		actual={plataforma}
 		onCambiar={(valor) => (plataforma = /** @type {Plataforma} */ (valor))}
 	/>

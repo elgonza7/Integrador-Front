@@ -70,7 +70,7 @@ function conLimite(promesa, ms = 4000) {
 }
 
 // si cambio como se arma la lista (años corregidos, repetidos) subo esto y la cache vieja no sirve
-const VERSION_CACHE = 2;
+const VERSION_CACHE = 3;
 
 /** @returns {Promise<{ juegos: Juego[], origen: Origen }>} */
 async function juegosBase() {

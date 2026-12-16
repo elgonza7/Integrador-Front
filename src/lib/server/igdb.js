@@ -64,7 +64,7 @@ const GENEROS_OCULTOS = new Set(['Erotic']);
 
 // igdb a veces tiene mal el año (toma una version nueva), aca lo corrijo a mano por nombre
 /** @type {Record<string, number>} */
-const AÑOS_CORREGIDOS = { fortnite: 2018 };
+const AÑOS_CORREGIDOS = { fortnite: 2018, rust: 2013 };
 // juegos que no quiero (repetidos con otro nombre)
 const SACADOS = new Set(['overwatch 2']);
 
@@ -73,7 +73,8 @@ const SACADOS = new Set(['overwatch 2']);
 const IDS_IGDB = {
 	playstation: [7, 8, 9, 48, 167, 38, 46], // ps1, ps2, ps3, ps4, ps5, psp, vita
 	xbox: [11, 12, 49, 169], // xbox, 360, one, series x|s
-	pc: [6] // windows
+	pc: [6], // windows
+	nintendo: [21, 5, 41, 130, 24, 20, 37] // gamecube, wii, wii u, switch, game boy advance, ds, 3ds
 };
 
 export const configurado = Boolean(IGDB_CLIENT_ID && IGDB_CLIENT_SECRET);
@@ -150,7 +151,7 @@ function normalizar(juego) {
 	if (SACADOS.has(juego.name.toLowerCase())) return null;
 	const año = AÑOS_CORREGIDOS[juego.name.toLowerCase()] ?? new Date(juego.first_release_date * 1000).getUTCFullYear();
 	if (año < AÑO_MIN || año > AÑO_MAX) return null;
-	// en que plataformas salio, de las 3 que usa el juego
+	// en que plataformas salio, de las 4 que usa el juego
 	const plataformas = IDS_PLATAFORMAS.filter((p) => juego.platforms?.some((id) => IDS_IGDB[p].includes(id)));
 	if (plataformas.length === 0) return null;
 	return { id: juego.id, nombre: juego.name, imagen: `${URL_IMAGEN}/${imageId}.jpg`, año, plataformas, generos: generos(juego), popularidad: juego.total_rating_count ?? 0 };

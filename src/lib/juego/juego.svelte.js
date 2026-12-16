@@ -13,13 +13,13 @@ import {
 	PUNTOS_POR_INTENTO,
 	MULTIPLICADOR_HARDCORE,
 	COSTOS_PISTA,
-	IDS_PLATAFORMAS
+	IDS_MODOS
 } from '#lib/juego/constants.js';
 
 /** @typedef {import('#lib/servicios/api.js').Juego} Juego */
 /** @typedef {import('#lib/servicios/api.js').Origen} Origen */
 /** @typedef {'jugando' | 'acertado' | 'fallado'} EstadoRonda */
-/** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
+/** @typedef {import('#lib/juego/constants.js').Modo} Plataforma */
 // inicio = cuando aparecio la tapa, tiempo = cuanto tardo en resolverla (ms)
 /** @typedef {{ juego: Juego, linea: number[], intentos: number[], estado: EstadoRonda, puntos: number, pistasCompradas?: number[], inicio?: number | null, tiempo?: number }} Ronda */
 /** @typedef {{ hardcore: boolean, plataforma: Plataforma, rondas: Ronda[], actual: number, guardada: boolean }} Sesion */
@@ -54,7 +54,7 @@ export function generarLinea(año) {
 function esSesionValida(valor) {
 	const s = /** @type {Sesion} */ (valor);
 	return (
-		!!s && Array.isArray(s.rondas) && s.rondas.length > 0 && typeof s.actual === 'number' && IDS_PLATAFORMAS.includes(s.plataforma)
+		!!s && Array.isArray(s.rondas) && s.rondas.length > 0 && typeof s.actual === 'number' && IDS_MODOS.includes(s.plataforma)
 	);
 }
 
@@ -152,7 +152,8 @@ class EstadoJuego {
 		const enCurso = esSesionValida(guardada) && guardada.actual < guardada.rondas.length;
 		// si la partida guardada se armo con los juegos de respaldo y ahora igdb anda, arranco una nueva con portadas
 		const descartar = enCurso && origen !== 'respaldo' && usaRespaldo(guardada);
-		this.sesion = esSesionValida(guardada) && !descartar ? guardada : null;
+		// solo retomo una partida a medio jugar. si ya habia terminado, arranca en el inicio
+		this.sesion = enCurso && !descartar ? guardada : null;
 		this.cargando = false;
 		this.#persistir();
 		this.#marcarInicio();
@@ -284,7 +285,8 @@ class EstadoJuego {
 
 	/** @param {Plataforma} plataforma @returns {Sesion} */
 	#crearSesion(plataforma) {
-		const pool = this.#pool.filter((j) => j.plataformas?.includes(plataforma));
+		// al azar: juegos de cualquier plataforma
+		const pool = plataforma === 'azar' ? this.#pool : this.#pool.filter((j) => j.plataformas?.includes(plataforma));
 		// trato de no repetir juegos que salieron en las ultimas partidas
 		// si nunca jugo no hay 'recientes' guardados: es su primera partida
 		const primeraVez = leer('recientes', null) === null;

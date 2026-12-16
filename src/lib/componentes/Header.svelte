@@ -8,20 +8,22 @@
 	 * @type {{
 	 *   puntos: number,
 	 *   hardcore: boolean,
-	 *   plataforma: import('#lib/juego/constants.js').Plataforma | null,
+	 *   plataforma: import('#lib/juego/constants.js').Modo | null,
+	 *   onInicio: () => void,
 	 *   onRanking: () => void,
 	 *   onConfig: () => void,
  *   onNuevaPartida: (() => void) | null
 	 * }}
 	 */
-	let { puntos, hardcore, plataforma, onRanking, onConfig, onNuevaPartida } = $props();
+	let { puntos, hardcore, plataforma, onInicio, onRanking, onConfig, onNuevaPartida } = $props();
 
 	// los puntos no saltan de golpe, van contando hasta el numero nuevo
 	const contador = Tween.of(() => puntos, { duration: 500, easing: cubicOut });
 </script>
 
 <header class="cabecera">
-	<h1 class="logo">¿En qué <span>año</span>?</h1>
+	<!-- tocar el logo siempre lleva al inicio -->
+	<h1 class="logo"><button class="logo-boton" onclick={onInicio} title="Volver al inicio">¿En qué <span>año</span>?</button></h1>
 
 	<div class="acciones">
 		{#if plataforma}<span class="badge plataforma">{nombrePlataforma(plataforma)}</span>{/if}

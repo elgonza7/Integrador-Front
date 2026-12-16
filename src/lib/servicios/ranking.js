@@ -1,14 +1,15 @@
 import { collection, doc, getDoc, getDocs, query, where, orderBy, limit, getCountFromServer, runTransaction } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { obtenerUid } from './identidad.js';
-import { IDS_PLATAFORMAS } from '#lib/juego/constants.js';
+import { IDS_MODOS } from '#lib/juego/constants.js';
 
-/** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
+// una plataforma o 'azar' (cada una tiene su ranking)
+/** @typedef {import('#lib/juego/constants.js').Modo} Plataforma */
 /** @typedef {{ id: string, nombre: string, puntos: number, tiempo: number }} Fila */
 
 export const TOP = 4;
 
-// hay 6 rankings: cada plataforma con su normal y su hardcore.
+// hay 10 rankings: cada plataforma (y al azar) con su normal y su hardcore.
 // rankings/{plataforma-modo}/puntajes/{uid}: un documento por jugador, con su mejor partida
 /** @param {Plataforma} plataforma @param {boolean} hardcore */
 const tabla = (plataforma, hardcore) => `${plataforma}-${hardcore ? 'hardcore' : 'normal'}`;
@@ -37,7 +38,7 @@ function validarPuntaje(nombre, puntos, tiempo, plataforma, hardcore) {
 	if (!Number.isInteger(tiempo) || tiempo < 1000 || tiempo > 3600000) {
 		throw new RangeError('El tiempo tiene que estar entre 1 segundo y 1 hora.');
 	}
-	if (!IDS_PLATAFORMAS.includes(plataforma)) throw new RangeError('Plataforma desconocida.');
+	if (!IDS_MODOS.includes(plataforma)) throw new RangeError('Plataforma desconocida.');
 }
 
 /**
@@ -101,7 +102,7 @@ export async function obtenerRanking(plataforma, hardcore) {
  */
 export async function renombrarEnRankings(nombre) {
 	const uid = await obtenerUid();
-	const tablas = IDS_PLATAFORMAS.flatMap((p) => [coleccion(p, false), coleccion(p, true)]);
+	const tablas = IDS_MODOS.flatMap((p) => [coleccion(p, false), coleccion(p, true)]);
 	await Promise.all(
 		tablas.map((col) =>
 			runTransaction(db, async (t) => {

@@ -12,16 +12,22 @@ export const MULTIPLICADOR_HARDCORE = 2;
 export const COSTOS_PISTA = [5, 10, 20];
 export const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
-// las 3 plataformas del juego. el id es el que se guarda en firestore y en los rankings
-/** @typedef {'playstation' | 'xbox' | 'pc'} Plataforma */
+// las 4 plataformas del juego. el id es el que se guarda en firestore y en los rankings
+/** @typedef {'playstation' | 'xbox' | 'pc' | 'nintendo'} Plataforma */
 /** @type {{ id: Plataforma, nombre: string }[]} */
 export const PLATAFORMAS = [
 	{ id: 'playstation', nombre: 'PlayStation' },
 	{ id: 'xbox', nombre: 'Xbox' },
-	{ id: 'pc', nombre: 'PC' }
+	{ id: 'pc', nombre: 'PC' },
+	{ id: 'nintendo', nombre: 'Nintendo' }
 ];
 /** @type {Plataforma[]} */
-export const IDS_PLATAFORMAS = ['playstation', 'xbox', 'pc'];
+export const IDS_PLATAFORMAS = ['playstation', 'xbox', 'pc', 'nintendo'];
+
+// en el modo de un jugador tambien se puede elegir 'azar': juegos de cualquier plataforma (con su propio ranking)
+/** @typedef {Plataforma | 'azar'} Modo */
+/** @type {Modo[]} */
+export const IDS_MODOS = [...IDS_PLATAFORMAS, 'azar'];
 
 // online 1v1: al mejor de 3 rondas, 3 juegos por ronda
 export const JUEGOS_POR_RONDA = 3;

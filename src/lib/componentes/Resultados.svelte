@@ -20,11 +20,12 @@
 	 *   mejorPuntaje: { puntos: number, tiempo: number } | null,
 	 *   onPonerNombre: (nombre: string) => Promise<void>,
 	 *   onGuardar: () => void,
-	 *   onNuevaPartida: () => void,
+	 *   onJugarDeNuevo: () => void,
+	 *   onInicio: () => void,
 	 *   onVerRanking: () => void
 	 * }}
 	 */
-	let { sesion, puntos, tiempo, nombre, estadoGuardado, mejorPuntaje, onPonerNombre, onGuardar, onNuevaPartida, onVerRanking } = $props();
+	let { sesion, puntos, tiempo, nombre, estadoGuardado, mejorPuntaje, onPonerNombre, onGuardar, onJugarDeNuevo, onInicio, onVerRanking } = $props();
 
 	let cambiandoNombre = $state(false);
 
@@ -105,5 +106,7 @@
 		/>
 	{/if}
 
-	<button class="btn-primario" onclick={onNuevaPartida}>Nueva partida</button>
+	<!-- otra partida de la misma plataforma, o volver a elegir -->
+	<button class="btn-primario" onclick={onJugarDeNuevo}>Jugar de nuevo</button>
+	<button class="btn-link" onclick={onInicio}>Volver al inicio</button>
 </section>

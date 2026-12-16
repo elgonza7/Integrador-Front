@@ -32,8 +32,8 @@
 .elegir-plataforma .opciones {
 	width: 100%;
 	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	gap: 1rem;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: 0.6rem;
 }
 
 /* cada plataforma es una tarjeta grande, entran de a una */
@@ -42,8 +42,8 @@
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 0.5rem;
-	padding: 1.1rem 0.8rem 1rem;
+	gap: 0.35rem;
+	padding: 0.8rem 0.4rem 0.7rem;
 	border: 2px solid var(--linea);
 	border-radius: 18px;
 	background: var(--superficie);
@@ -66,7 +66,7 @@
 }
 
 .opcion-plataforma .nombre-plataforma {
-	font-size: 1.05rem;
+	font-size: 0.92rem;
 	font-weight: 800;
 	color: var(--texto);
 }
@@ -77,76 +77,61 @@
 	color: var(--naranja);
 }
 
+/* celu: 2 por fila y "al azar" ocupa toda la ultima */
 @media (max-width: 520px) {
 	.elegir-plataforma .opciones {
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.6rem;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 0.5rem;
 	}
 	.opcion-plataforma {
 		flex-direction: row;
-		padding: 0.9rem 1.1rem;
-		gap: 1rem;
+		padding: 0.65rem 0.8rem;
+		gap: 0.6rem;
 		text-align: left;
+	}
+	.opcion-plataforma.azar {
+		grid-column: 1 / -1;
+		justify-content: center;
 	}
 	.opcion-plataforma .etiqueta-ultima {
 		margin-left: auto;
 	}
 }
 
-/* ---------- abajo: online y favoritos lado a lado ---------- */
-.elegir-plataforma .modos-extra {
+/* ---------- abajo: lista de los otros modos, separados por una linea ---------- */
+.elegir-plataforma .lista-modos {
+	list-style: none;
 	width: 100%;
-	margin-top: 1.25rem;
-	display: grid;
-	grid-template-columns: 1.35fr 1fr;
-	gap: 1rem;
+	margin: 1.5rem 0 0;
+	padding: 0;
+	border-top: 1.5px solid var(--linea);
 	text-align: left;
-}
-
-.elegir-plataforma .tarjeta-modo {
-	display: flex;
-	flex-direction: column;
-	gap: 0.7rem;
-	padding: 1rem 1.1rem;
-	border-radius: 18px;
-	border: 1.5px solid var(--linea);
-	background: var(--superficie);
-	box-shadow: var(--sombra);
-	animation: subir 0.35s ease both;
-	animation-delay: calc(var(--i) * 70ms);
-}
-
-.elegir-plataforma .tarjeta-modo h3 {
-	margin: 0;
-	font-size: 1.1rem;
-}
-
-.elegir-plataforma .tarjeta-modo .ayuda-plataforma {
-	margin: 0;
-	font-size: 0.88rem;
-	max-width: none;
 }
 
 .elegir-plataforma .fila-modo {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: 0.75rem;
+	gap: 0.75rem 1rem;
 	flex-wrap: wrap;
+	padding: 0.85rem 0.25rem;
+	border-bottom: 1.5px solid var(--linea);
+	animation: subir 0.35s ease both;
+	animation-delay: calc(var(--i) * 70ms);
 }
 
-.elegir-plataforma .texto-modo {
-	display: flex;
-	flex-direction: column;
-	line-height: 1.2;
+.elegir-plataforma .nombre-modo {
+	font-size: 1.05rem;
 }
 
-.elegir-plataforma .texto-modo small {
+.elegir-plataforma .nombre-modo small {
+	margin-left: 0.35rem;
 	color: var(--gris);
 	font-size: 0.78rem;
+	font-weight: 500;
 }
 
-.elegir-plataforma .acciones-online {
+.elegir-plataforma .acciones-modo {
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
@@ -170,17 +155,29 @@
 	font-weight: 700;
 }
 
-.elegir-plataforma .tarjeta-modo .error-form {
-	margin: 0;
+.elegir-plataforma > .error-form {
+	margin-top: 0.6rem;
 }
 
-@media (max-width: 720px) {
-	.elegir-plataforma .modos-extra {
-		grid-template-columns: minmax(0, 1fr);
+@media (max-width: 520px) {
+	.elegir-plataforma .fila-modo {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.elegir-plataforma .acciones-modo {
+		justify-content: space-between;
 	}
 }
 
 .opcion-plataforma svg {
-	width: 34px;
-	height: 34px;
+	width: 30px;
+	height: 30px;
+}
+
+/* en las salas de espera (1v1 y torneo) van solo las 4 plataformas.
+   en el celu las acomoda online.css (una abajo de otra) */
+@media (min-width: 561px) {
+	.sala-espera .opciones {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
 }

@@ -70,7 +70,8 @@ service cloud.firestore {
     match /rankings/{tabla}/puntajes/{uid} {
       allow read: if true;
       allow create: if logueado() && request.auth.uid == uid
-        && tabla in ['playstation-normal', 'playstation-hardcore', 'xbox-normal', 'xbox-hardcore', 'pc-normal', 'pc-hardcore']
+        && tabla in ['playstation-normal', 'playstation-hardcore', 'xbox-normal', 'xbox-hardcore', 'pc-normal', 'pc-hardcore',
+                    'nintendo-normal', 'nintendo-hardcore', 'azar-normal', 'azar-hardcore']
         && partidaValida(tabla, uid);
       allow update: if logueado() && request.auth.uid == uid
         && partidaValida(tabla, uid) && (mejora() || soloNombre());
@@ -98,7 +99,7 @@ service cloud.firestore {
         && request.resource.data.hostNombre == suNombre(request.auth.uid)
         && request.resource.data.invitado == null
         && request.resource.data.estado == 'esperando'
-        && request.resource.data.plataforma in [null, 'playstation', 'xbox', 'pc']
+        && request.resource.data.plataforma in [null, 'playstation', 'xbox', 'pc', 'nintendo']
         && request.resource.data.juegos.size() == 0
         && request.resource.data.resHost.size() == 0
         && request.resource.data.resInvitado.size() == 0;
@@ -112,7 +113,7 @@ service cloud.firestore {
         // el host elige plataforma, arranca, sube sus resultados y arma la revancha
         || (request.auth.uid == resource.data.host
           && soloCambia(['plataforma', 'estado', 'juegos', 'resHost', 'revanchaHost', 'nuevaSala'])
-          && request.resource.data.plataforma in [null, 'playstation', 'xbox', 'pc']
+          && request.resource.data.plataforma in [null, 'playstation', 'xbox', 'pc', 'nintendo']
           && request.resource.data.estado in ['esperando', 'jugando']
           && request.resource.data.juegos.size() <= 9
           && request.resource.data.resHost.size() <= 9)
@@ -127,7 +128,7 @@ service cloud.firestore {
     // ---------- torneo: de 3 a 5 amigos, todos juegan los mismos juegos ----------
 
     function plataformaValida(p) {
-      return p in [null, 'playstation', 'xbox', 'pc'];
+      return p in [null, 'playstation', 'xbox', 'pc', 'nintendo'];
     }
 
     // lo que cambio en el mapa de jugadores es solo lo mio
@@ -237,14 +238,14 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == 'FbUm1gU8BdMygok9PTAtmKv479H3';
     }
 
-    // nombre de 1 a 80 letras, año entre 2000 y 2026, de 1 a 3 plataformas, imagen en base64 de menos de 300 KB o null
+    // nombre de 1 a 80 letras, año entre 2000 y 2026, de 1 a 4 plataformas, imagen en base64 de menos de 300 KB o null
     function juegoValido() {
       let d = request.resource.data;
       return d.keys().hasOnly(['nombre', 'año', 'imagen', 'plataformas'])
         && d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 80
         && d['año'] is int && d['año'] >= 2000 && d['año'] <= 2026
-        && d.plataformas is list && d.plataformas.size() > 0 && d.plataformas.size() <= 3
-        && d.plataformas.hasOnly(['playstation', 'xbox', 'pc'])
+        && d.plataformas is list && d.plataformas.size() > 0 && d.plataformas.size() <= 4
+        && d.plataformas.hasOnly(['playstation', 'xbox', 'pc', 'nintendo'])
         && (d.imagen == null || (d.imagen is string && d.imagen.size() < 300000
             && d.imagen.matches('data:image/(webp|jpeg|png);base64,.*')));
     }

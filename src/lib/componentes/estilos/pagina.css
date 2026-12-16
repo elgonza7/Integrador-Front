@@ -14,6 +14,8 @@
 .app.jugando {
 	height: 100vh;
 	height: 100dvh;
+	/* hidden primero porque safari viejo no entiende clip y scrolleaba */
+	overflow: hidden;
 	overflow: clip;
 }
 

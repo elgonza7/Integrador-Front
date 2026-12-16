@@ -41,7 +41,7 @@
 		titulo="Modo Hardcore"
 		descripcion="Un solo intento por juego. Cada acierto vale el doble."
 		activo={hardcore}
-		onCambiar={() => onCambiar(!hardcore)}
+		onCambiar={() => { sonido.hardcore(!hardcore); onCambiar(!hardcore); }}
 	/>
 
 	<Switch titulo="Modo oscuro" activo={tema.oscuro} onCambiar={() => tema.alternar()} />
@@ -58,6 +58,7 @@
 	<hr />
 
 	<div class="pie">
+		<a class="btn-link" href="/creditos">Créditos</a>
 		<button class="btn-peligro" onclick={confirmarBorrado}>Borrar todos mis datos</button>
 		<a class="btn-link" href="/admin">Panel de admin</a>
 	</div>

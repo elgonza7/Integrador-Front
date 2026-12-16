@@ -87,7 +87,7 @@
 		flex-direction: row;
 		padding: 0.65rem 0.8rem;
 		gap: 0.6rem;
-		text-align: left;
+		justify-content: center;
 	}
 	.opcion-plataforma.azar {
 		grid-column: 1 / -1;
@@ -160,12 +160,16 @@
 }
 
 @media (max-width: 520px) {
+	/* en el celu todo va en una columna al medio */
+	.elegir-plataforma .lista-modos {
+		text-align: center;
+	}
 	.elegir-plataforma .fila-modo {
 		flex-direction: column;
-		align-items: stretch;
+		align-items: center;
 	}
 	.elegir-plataforma .acciones-modo {
-		justify-content: space-between;
+		justify-content: center;
 	}
 }
 

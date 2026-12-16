@@ -17,6 +17,7 @@
 	import LineaTemporal from '#lib/componentes/LineaTemporal.svelte';
 	import FormNombre from '#lib/componentes/base/FormNombre.svelte';
 	import Confetti from '#lib/componentes/base/Confetti.svelte';
+	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 
 	const torneo = new TorneoOnline();
 	/** @param {string} codigo */
@@ -35,6 +36,16 @@
 	const link = $derived(`${location.origin}/torneo/${torneo.codigo}`);
 	const nombreHost = $derived(torneo.torneo ? (torneo.torneo.jugadores[torneo.torneo.host]?.nombre ?? '') : '');
 	const gane = $derived(torneo.pantalla === 'final' && torneo.posiciones[0]?.soyYo);
+
+	// cuando termina el torneo suena una sola vez: ganaste o no
+	let sonoFinal = false;
+	$effect(() => {
+		if (torneo.pantalla !== 'final') sonoFinal = false;
+		if (torneo.pantalla !== 'final' || sonoFinal) return;
+		sonoFinal = true;
+		if (gane) sonido.ganar();
+		else sonido.perder();
+	});
 	const medallas = ['🥇', '🥈', '🥉'];
 
 	let copiado = $state(false);

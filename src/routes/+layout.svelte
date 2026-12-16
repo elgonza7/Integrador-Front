@@ -6,9 +6,32 @@
 	import '#lib/componentes/estilos/animaciones.css';
 	import { page } from '$app/state';
 	import Publicidad from '#lib/componentes/Publicidad.svelte';
+	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 
 	/** @type {{children: import('svelte').Snippet}} */
 	let { children } = $props();
+
+	// ruidito al pasar el mouse y al clickear cualquier boton o link
+	// los que tienen su propio sonido al clickear llevan data-sin-click
+	const CLICKEABLE = 'button:not(:disabled), a[href], [role="button"]';
+	/** @type {Element | null} */
+	let ultimoHover = null;
+
+	/** @param {PointerEvent} e */
+	function alPasar(e) {
+		if (e.pointerType !== 'mouse' || !(e.target instanceof Element)) return;
+		const el = e.target.closest(CLICKEABLE);
+		if (el === ultimoHover) return;
+		ultimoHover = el;
+		if (el) sonido.hover();
+	}
+
+	/** @param {MouseEvent} e */
+	function alClickear(e) {
+		if (!(e.target instanceof Element)) return;
+		const el = e.target.closest(CLICKEABLE);
+		if (el && !el.closest('[data-sin-click]')) sonido.click();
+	}
 </script>
 
 <svelte:head>
@@ -21,6 +44,8 @@
 	/>
 	<title>¿En qué año? · Trivia de videojuegos</title>
 </svelte:head>
+
+<svelte:document onpointerover={alPasar} onclick={alClickear} />
 
 {@render children()}
 

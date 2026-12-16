@@ -46,8 +46,8 @@
 	const gane = $derived(final ? (misGanadas === susGanadas ? null : misGanadas > susGanadas) : (ultima?.gane ?? null));
 
 	onMount(() => {
-		if (gane) sonido.record();
-		else if (gane === false) sonido.error();
+		if (gane) sonido.ganar();
+		else if (gane === false) sonido.perder();
 	});
 
 	// avisa con un ruidito cuando el rival pide la revancha

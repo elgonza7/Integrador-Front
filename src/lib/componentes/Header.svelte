@@ -33,6 +33,7 @@
 			class="btn-icono"
 			aria-label={tema.oscuro ? 'Pasar a modo claro' : 'Pasar a modo oscuro'}
 			title={tema.oscuro ? 'Modo claro' : 'Modo oscuro'}
+			data-sin-click
 			onclick={() => tema.alternar()}
 		>
 			{#key tema.oscuro}

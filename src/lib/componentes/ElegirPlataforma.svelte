@@ -3,6 +3,7 @@
 	import { PLATAFORMAS } from '#lib/juego/constants.js';
 	import { goto } from '$app/navigation';
 	import { codigoValido, LARGO_CODIGO } from '#lib/servicios/salas.js';
+	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 
 	/** @typedef {import('#lib/juego/constants.js').Modo} Modo */
 
@@ -44,7 +45,7 @@
 
 	<div class="opciones">
 		{#each opciones as p, i (p.id)}
-			<button class="opcion-plataforma {p.id}" class:ultima={p.id === ultima} style="--i: {i}" onclick={() => onElegir(p.id)}>
+			<button class="opcion-plataforma {p.id}" class:ultima={p.id === ultima} style="--i: {i}" data-sin-click onclick={() => { sonido.elegir(); onElegir(p.id); }}>
 				<svg viewBox="0 0 48 48" width="34" height="34" aria-hidden="true">
 					{#if p.id === 'pc'}
 						<!-- monitor -->

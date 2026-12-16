@@ -1,4 +1,5 @@
 import { guardar } from '#lib/utilidades/storage.js';
+import { sonido } from '#lib/utilidades/sonido.svelte.js';
 
 /** @typedef {'claro' | 'oscuro'} Tema */
 
@@ -20,6 +21,7 @@ class EstadoTema {
 
 	alternar() {
 		this.cambiar(this.oscuro ? 'claro' : 'oscuro');
+		sonido.oscuro();
 	}
 }
 

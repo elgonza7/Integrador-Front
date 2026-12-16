@@ -1,0 +1,3 @@
+Sonidos de Kenney (www.kenney.nl), licencia CC0 (dominio publico).
+- Interface Sounds: hover, click, elegir, switch, hardcore-on, hardcore-off, oscuro, acierto, error, racha
+- Music Jingles (8-Bit jingles): ganar (NES00), perder (NES09), record (NES03)

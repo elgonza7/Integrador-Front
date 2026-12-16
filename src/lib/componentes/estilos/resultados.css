@@ -140,3 +140,8 @@
 		transform: scale(1.15);
 	}
 }
+
+/* que "volver al inicio" no quede pegado a "jugar de nuevo" */
+.resultados .btn-primario + .btn-link {
+	margin-top: 0.9rem;
+}

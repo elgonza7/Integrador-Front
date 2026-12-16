@@ -6,7 +6,7 @@
 	const resuelta = $derived(ronda.estado !== 'jugando');
 </script>
 
-<div class="linea" role="group" aria-label="Elegí el año de lanzamiento">
+<div class="linea" data-sin-click role="group" aria-label="Elegí el año de lanzamiento">
 	<div class="eje" aria-hidden="true"></div>
 	{#each ronda.linea as año, i (año)}
 		{@const descartado = ronda.intentos.includes(año) && año !== ronda.juego.año}

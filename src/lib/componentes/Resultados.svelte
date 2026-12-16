@@ -42,7 +42,12 @@
 			guardar(clave, puntos);
 			nuevoRecord = true;
 			sonido.record();
+			return;
 		}
+		// sin record: si acerto la mitad o mas es que le fue bien
+		const bien = sesion.rondas.filter((r) => r.estado === 'acertado').length * 2 >= sesion.rondas.length;
+		if (bien) sonido.ganar();
+		else sonido.perder();
 	});
 	const aciertos = $derived(sesion.rondas.filter((r) => r.estado === 'acertado').length);
 	const ranking = $derived(`${nombrePlataforma(sesion.plataforma)} ${sesion.hardcore ? 'Hardcore' : 'Normal'}`);

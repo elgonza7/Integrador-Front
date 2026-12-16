@@ -22,7 +22,7 @@
 			<p>{descripcion}</p>
 		{/if}
 	</div>
-	<button class="switch" class:on={activo} role="switch" aria-checked={activo} aria-labelledby={id} onclick={onCambiar}>
+	<button class="switch" class:on={activo} role="switch" aria-checked={activo} aria-labelledby={id} onclick={onCambiar} data-sin-click>
 		<span></span>
 	</button>
 </div>

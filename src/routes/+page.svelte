@@ -11,6 +11,7 @@
 	import Modal from '#lib/componentes/Modal.svelte';
 	import Leaderboard from '#lib/componentes/Leaderboard.svelte';
 	import PublicidadCelu from '#lib/componentes/PublicidadCelu.svelte';
+	import IntroJuego from '#lib/componentes/IntroJuego.svelte';
 	import Configuracion from '#lib/componentes/Configuracion.svelte';
 	import ElegirPlataforma from '#lib/componentes/ElegirPlataforma.svelte';
 	import { leer } from '#lib/utilidades/storage.js';
@@ -144,6 +145,11 @@
 		{/key}
 	{/if}
 </div>
+
+<!-- primera partida: el titulo grande explica como se juega y vuela al logo -->
+{#if juego.introPendiente && juego.sesion}
+	<IntroJuego onFin={() => (juego.introPendiente = false)} />
+{/if}
 
 {#if verRanking}
 	<Modal titulo="Leaderboard" ancho onCerrar={() => (verRanking = false)}>

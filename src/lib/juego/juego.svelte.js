@@ -118,6 +118,9 @@ class EstadoJuego {
 	// sin partida (o despues de "nueva partida") se muestra la pantalla para elegir plataforma
 	eligiendoPlataforma = $derived(!this.cargando && !this.sesion);
 
+	// la primera partida de su vida arranca con la animacion del titulo
+	introPendiente = $state(false);
+
 	// en hardcore no hay pistas
 	hayPistas = $derived(
 		!!this.sesion && !this.sesion.hardcore && this.ronda?.estado === 'jugando' && this.#opcionesPista(this.ronda.juego.año, 0).length > 0
@@ -341,6 +344,8 @@ class EstadoJuego {
 
 		let elegidos = mezclar(candidatos).slice(0, JUEGOS_POR_SESION);
 		if (primeraVez && !this.hardcore) elegidos = this.#paraNovato(pool, elegidos);
+		// la primera vez que juega le muestro la animacion de bienvenida
+		if (primeraVez) this.introPendiente = true;
 		guardar('recientes', [...recientes, ...elegidos.map((j) => j.id)].slice(-60));
 
 		return {

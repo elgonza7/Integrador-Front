@@ -185,3 +185,11 @@
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 	}
 }
+
+/* el placeholder sin el espaciado del codigo, si no "Código" no entra */
+.elegir-plataforma .unirse .input::placeholder {
+	text-transform: none;
+	letter-spacing: normal;
+	font-weight: 500;
+	font-size: 0.85rem;
+}

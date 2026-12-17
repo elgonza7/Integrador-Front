@@ -3,11 +3,14 @@ import { db } from './firebase.js';
 import { obtenerUid } from './identidad.js';
 import { IDS_MODOS } from '#lib/juego/constants.js';
 
-// una plataforma o 'azar' (cada una tiene su ranking)
+// una plataforma, 'azar' o 'retro' (cada una tiene su ranking)
 /** @typedef {import('#lib/juego/constants.js').Modo} Plataforma */
 /** @typedef {{ id: string, nombre: string, puntos: number, tiempo: number }} Fila */
 
 export const TOP = 4;
+
+// nadie juega 8 juegos en menos de 10 segundos: menos que eso es trampa (igual que en firestore.rules)
+export const TIEMPO_MINIMO = 10000;
 
 // hay 10 rankings: cada plataforma (y al azar) con su normal y su hardcore.
 // rankings/{plataforma-modo}/puntajes/{uid}: un documento por jugador, con su mejor partida
@@ -35,8 +38,8 @@ function validarPuntaje(nombre, puntos, tiempo, plataforma, hardcore) {
 	if (!Number.isInteger(puntos) || puntos < 0 || puntos > maximo) {
 		throw new RangeError(`El puntaje debe ser un número entero entre 0 y ${maximo}.`);
 	}
-	if (!Number.isInteger(tiempo) || tiempo < 1000 || tiempo > 3600000) {
-		throw new RangeError('El tiempo tiene que estar entre 1 segundo y 1 hora.');
+	if (!Number.isInteger(tiempo) || tiempo < TIEMPO_MINIMO || tiempo > 3600000) {
+		throw new RangeError('El tiempo tiene que estar entre 10 segundos y 1 hora.');
 	}
 	if (!IDS_MODOS.includes(plataforma)) throw new RangeError('Plataforma desconocida.');
 }
@@ -88,12 +91,26 @@ export async function obtenerRanking(plataforma, hardcore) {
 
 	const yo = aFila(miDoc);
 	// mi posicion = los que tienen mas puntos + los que empatan pero fueron mas rapidos + 1
-	const [masPuntos, empatados] = await Promise.all([
-		getCountFromServer(query(col, where('puntos', '>', yo.puntos))),
-		getDocs(query(col, where('puntos', '==', yo.puntos)))
+	const [masPuntos, masRapidos] = await Promise.all([
+		getCountFromServer(query(col, where('puntos', '>', yo.puntos))).then((r) => r.data().count),
+		contarMasRapidos(col, yo)
 	]);
-	const masRapidos = empatados.docs.filter((d) => d.data().tiempo < yo.tiempo).length;
-	return { top, yo: { ...yo, posicion: masPuntos.data().count + masRapidos + 1 } };
+	return { top, yo: { ...yo, posicion: masPuntos + masRapidos + 1 } };
+}
+
+// los que empatan en puntos pero fueron mas rapidos. se cuentan en el servidor (1 lectura)
+// en vez de traerlos a todos: con miles de jugadores empatados eran miles de lecturas
+/** @param {import('firebase/firestore').CollectionReference} col @param {{ puntos: number, tiempo: number }} yo */
+async function contarMasRapidos(col, yo) {
+	try {
+		const r = await getCountFromServer(query(col, where('puntos', '==', yo.puntos), where('tiempo', '<', yo.tiempo)));
+		return r.data().count;
+	} catch (error) {
+		// si todavia no esta creado el indice (firestore.indexes.json), cuento a mano pero con tope
+		console.warn('Falta el indice puntos + tiempo del ranking:', error);
+		const empatados = await getDocs(query(col, where('puntos', '==', yo.puntos), limit(200)));
+		return empatados.docs.filter((d) => d.data().tiempo < yo.tiempo).length;
+	}
 }
 
 /**

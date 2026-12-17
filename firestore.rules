@@ -43,7 +43,8 @@ service cloud.firestore {
 
     // ---------- rankings: plataforma x modo, desempate por tiempo ----------
 
-    // nombre = el registrado, puntos hasta 400 (normal) u 800 (hardcore), tiempo entre 1 s y 1 h (en ms)
+    // nombre = el registrado, puntos hasta 400 (normal) u 800 (hardcore), tiempo entre 10 s y 1 h (en ms).
+    // menos de 10 s para 8 juegos es imposible: asi no se puede meter un 400 en 1 segundo desde la consola
     function partidaValida(tabla, uid) {
       let d = request.resource.data;
       let maximo = tabla.matches('.*-hardcore') ? 800 : 400;
@@ -51,7 +52,7 @@ service cloud.firestore {
         && d.keys().hasAll(['nombre', 'puntos', 'tiempo'])
         && d.nombre == get(/databases/$(database)/documents/jugadores/$(uid)).data.nombre
         && d.puntos is int && d.puntos >= 0 && d.puntos <= maximo
-        && d.tiempo is int && d.tiempo >= 1000 && d.tiempo <= 3600000;
+        && d.tiempo is int && d.tiempo >= 10000 && d.tiempo <= 3600000;
     }
 
     // mas puntos, o los mismos puntos en menos tiempo
@@ -71,7 +72,8 @@ service cloud.firestore {
       allow read: if true;
       allow create: if logueado() && request.auth.uid == uid
         && tabla in ['playstation-normal', 'playstation-hardcore', 'xbox-normal', 'xbox-hardcore', 'pc-normal', 'pc-hardcore',
-                    'nintendo-normal', 'nintendo-hardcore', 'azar-normal', 'azar-hardcore']
+                    'nintendo-normal', 'nintendo-hardcore', 'azar-normal', 'azar-hardcore',
+                    'retro-normal', 'retro-hardcore']
         && partidaValida(tabla, uid);
       allow update: if logueado() && request.auth.uid == uid
         && partidaValida(tabla, uid) && (mejora() || soloNombre());
@@ -143,6 +145,16 @@ service cloud.firestore {
         && request.resource.data.jugadores.diff(resource.data.jugadores).affectedKeys().hasOnly([request.auth.uid]);
     }
 
+    // lo que va respondiendo el del turno: solo lo escribe el mismo, con hasta 3 años
+    function vivoValido() {
+      let nuevo = request.resource.data;
+      return !nuevo.diff(resource.data).affectedKeys().hasAny(['vivo'])
+        || (nuevo.vivo.keys().hasOnly(['uid', 't', 'intentos'])
+          && nuevo.vivo.uid == request.auth.uid
+          && nuevo.vivo.t is int
+          && nuevo.vivo.intentos is list && nuevo.vivo.intentos.size() <= 3);
+    }
+
     // mi fila: { nombre, res } con mi nombre de verdad y hasta 10 resultados
     function filaValida(fila, nombre) {
       return fila.keys().hasOnly(['nombre', 'res'])
@@ -150,7 +162,8 @@ service cloud.firestore {
         && fila.res is list && fila.res.size() <= 10;
     }
 
-    // torneos/{codigo} -> { host, plataformas, estado, juegos, jugadores: { uid: { nombre, res } }, siguiente? }
+    // torneos/{codigo} -> { host, plataformas, estado, juegos, orden, jugadores: { uid: { nombre, res } }, vivo?, saltados?, siguiente? }
+    // por turnos: 3 rondas, cada jugador un juego por ronda (hasta 15 juegos)
     match /torneos/{codigo} {
       allow read: if logueado();
       allow create: if logueado()
@@ -171,20 +184,40 @@ service cloud.firestore {
           && request.resource.data.jugadores.size() <= 5
           && filaValida(request.resource.data.jugadores[request.auth.uid], suNombre(request.auth.uid))
           && request.resource.data.jugadores[request.auth.uid].res.size() == 0)
-        // un jugador sube sus resultados mientras se juega
+        // el del turno va mandando lo que toca (vivo) y al final su resultado en su fila
         || (resource.data.estado == 'jugando'
           && request.auth.uid in resource.data.jugadores
-          && soloMiFila()
-          && filaValida(request.resource.data.jugadores[request.auth.uid], resource.data.jugadores[request.auth.uid].nombre))
-        // el host elige las plataformas, arranca (con 3 o mas), cierra o avisa el torneo siguiente
+          && soloCambia(['jugadores', 'vivo'])
+          && request.resource.data.jugadores.diff(resource.data.jugadores).affectedKeys().hasOnly([request.auth.uid])
+          && filaValida(request.resource.data.jugadores[request.auth.uid], resource.data.jugadores[request.auth.uid].nombre)
+          && vivoValido())
+        // si el del turno no responde (se fue), cualquiera de adentro lo salta
+        || (resource.data.estado == 'jugando'
+          && request.auth.uid in resource.data.jugadores
+          && soloCambia(['saltados'])
+          && request.resource.data.saltados is list && request.resource.data.saltados.size() <= 15)
+        // el host elige las plataformas, arranca (con 3 o mas, sortea el orden), cierra o avisa el torneo siguiente
         || (request.auth.uid == resource.data.host
-          && soloCambia(['plataformas', 'estado', 'juegos', 'siguiente'])
+          && soloCambia(['plataformas', 'estado', 'juegos', 'orden', 'siguiente'])
+          && (!('orden' in request.resource.data) || (request.resource.data.orden is list && request.resource.data.orden.size() <= 5))
           && plataformasValidas(request.resource.data.plataformas)
           && request.resource.data.estado in ['esperando', 'jugando', 'terminado']
           && (request.resource.data.estado != 'jugando' || resource.data.jugadores.size() >= 3)
-          && request.resource.data.juegos.size() <= 10)
+          && request.resource.data.juegos.size() <= 15)
       );
       allow delete: if logueado() && request.auth.uid == resource.data.host;
+
+      // torneos/{codigo}/reacciones -> { uid, emoji, n, en }: los emojis que tiran los que miran
+      match /reacciones/{id} {
+        allow read: if logueado();
+        allow create: if logueado()
+          && request.auth.uid in get(/databases/$(database)/documents/torneos/$(codigo)).data.jugadores
+          && request.resource.data.keys().hasOnly(['uid', 'emoji', 'n', 'en'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.emoji in ['😂', '🔥', '😱', '👏', '💀']
+          && request.resource.data.n is int && request.resource.data.n >= 1 && request.resource.data.n <= 10
+          && request.resource.data.en == request.time;
+      }
     }
 
     // ---------- elegi tu favorito: votos por año, cambian cada dia ----------

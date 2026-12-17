@@ -59,6 +59,7 @@
 
 	<div class="pie">
 		<a class="btn-link" href="/creditos">Créditos</a>
+		<a class="btn-link" href="/privacidad">Privacidad</a>
 		<button class="btn-peligro" onclick={confirmarBorrado}>Borrar todos mis datos</button>
 		<a class="btn-link" href="/admin">Panel de admin</a>
 	</div>

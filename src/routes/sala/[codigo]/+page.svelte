@@ -4,8 +4,8 @@
 	import '#lib/componentes/estilos/online.css';
 	import { onMount } from 'svelte';
 	import { fade, scale } from 'svelte/transition';
-	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
+	import { codigoDeLaUrl } from '#lib/utilidades/codigoUrl.js';
 	import { SalaOnline } from '#lib/juego/sala.svelte.js';
 	import { historialCon } from '#lib/utilidades/rivales.js';
 	import { nombrePlataforma } from '#lib/utilidades/formato.js';
@@ -15,15 +15,21 @@
 	import SalaEspera from '#lib/componentes/online/SalaEspera.svelte';
 	import MarcadorOnline from '#lib/componentes/online/MarcadorOnline.svelte';
 	import ResultadoOnline from '#lib/componentes/online/ResultadoOnline.svelte';
+	import EsperaLarga from '#lib/componentes/online/EsperaLarga.svelte';
 	import { INTENTOS_NORMAL, JUEGOS_POR_RONDA } from '#lib/juego/constants.js';
 
 	const sala = new SalaOnline();
 	// cuando se crea la sala cambio /sala/nueva por /sala/CODIGO, asi el link se puede compartir
 	/** @param {string} codigo */
-	const alCrear = (codigo) => goto(`/sala/${codigo}`, { replaceState: true });
+	// si se abrio directo desde un link, el router a veces todavia no esta listo y goto falla:
+	// en ese caso cambio la direccion a mano (es la misma pagina, no hace falta navegar)
+	const alCrear = (codigo) =>
+		Promise.resolve()
+			.then(() => goto(`/sala/${codigo}`, { replaceState: true }))
+			.catch(() => history.replaceState(history.state, '', `/sala/${codigo}`));
 
 	onMount(() => {
-		sala.iniciar(page.params.codigo?.toUpperCase() ?? '', alCrear);
+		sala.iniciar(codigoDeLaUrl(), alCrear);
 		return () => sala.cerrar();
 	});
 
@@ -175,6 +181,7 @@
 				<span class="spinner grande"></span>
 				<h2>Terminaste la ronda {sala.rondaActual + 1}</h2>
 				<p>Esperando a que {sala.rivalNombre} termine… va {sala.progresoRival.jugados} de {JUEGOS_POR_RONDA}.</p>
+				<EsperaLarga texto="¿Tu rival se fue? Si no vuelve, podés salir." boton="Volver al inicio" />
 			</section>
 		{:else if sala.pantalla === 'resultado-ronda'}
 			{#key sala.rondasVistas}

@@ -43,3 +43,8 @@
 	color: var(--naranja);
 	font-weight: 600;
 }
+
+/* con creditos y privacidad son 4 cosas: que bajen de renglon si no entran */
+.configuracion .pie {
+	flex-wrap: wrap;
+}

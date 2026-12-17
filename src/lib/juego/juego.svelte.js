@@ -1,10 +1,12 @@
 import { leer, guardar, borrarTodo } from '#lib/utilidades/storage.js';
 import { obtenerJuegos, obtenerPistas } from '#lib/servicios/api.js';
 import { pistasExtra } from '#lib/datos/ayudas.js';
-import { guardarPuntaje, renombrarEnRankings } from '#lib/servicios/ranking.js';
+import { guardarPuntaje, renombrarEnRankings, TIEMPO_MINIMO } from '#lib/servicios/ranking.js';
 import { obtenerMiNombre, elegirNombre, nombreGuardado } from '#lib/servicios/identidad.js';
 import {
 	AÑO_MIN,
+	AÑO_MIN_RETRO,
+	esRetro,
 	AÑO_MAX,
 	AÑOS_EN_LINEA,
 	JUEGOS_POR_SESION,
@@ -45,8 +47,11 @@ export function mezclar(lista) {
  * @param {number} año
  */
 export function generarLinea(año) {
-	const desde = Math.max(AÑO_MIN, año - AÑOS_EN_LINEA + 1);
-	const hasta = Math.min(año, AÑO_MAX - AÑOS_EN_LINEA + 1);
+	// los retro se quedan entre 1980 y 1999, los otros entre 2000 y hoy
+	const min = esRetro(año) ? AÑO_MIN_RETRO : AÑO_MIN;
+	const max = esRetro(año) ? AÑO_MIN - 1 : AÑO_MAX;
+	const desde = Math.max(min, año - AÑOS_EN_LINEA + 1);
+	const hasta = Math.min(año, max - AÑOS_EN_LINEA + 1);
 	const inicio = desde + Math.floor(Math.random() * (hasta - desde + 1));
 	return Array.from({ length: AÑOS_EN_LINEA }, (_, i) => inicio + i);
 }
@@ -280,7 +285,7 @@ class EstadoJuego {
 				nombre,
 				puntos: Math.max(0, this.puntosTotales),
 				// redondeo a ms enteros y como minimo 1 segundo
-				tiempo: Math.max(1000, Math.round(this.tiempoTotal)),
+				tiempo: Math.max(TIEMPO_MINIMO, Math.round(this.tiempoTotal)),
 				plataforma: sesion.plataforma,
 				hardcore: sesion.hardcore
 			});
@@ -330,7 +335,13 @@ class EstadoJuego {
 	/** @param {Plataforma} plataforma @returns {Sesion} */
 	#crearSesion(plataforma) {
 		// al azar: juegos de cualquier plataforma
-		const pool = plataforma === 'azar' ? this.#pool : this.#pool.filter((j) => j.plataformas?.includes(plataforma));
+		// retro: solo los de antes del 2000. al azar: cualquiera del 2000 en adelante
+		const pool =
+			plataforma === 'retro'
+				? this.#pool.filter((j) => esRetro(j.año))
+				: plataforma === 'azar'
+					? this.#pool.filter((j) => !esRetro(j.año))
+					: this.#pool.filter((j) => j.plataformas?.includes(plataforma) && !esRetro(j.año));
 		// trato de no repetir juegos que salieron en las ultimas partidas
 		// si nunca jugo no hay 'recientes' guardados: es su primera partida
 		const primeraVez = leer('recientes', null) === null;

@@ -913,3 +913,18 @@
 		transform: translate(-50%, -120%);
 	}
 }
+
+/* la salida que aparece si la espera se hace eterna */
+.espera-larga {
+	margin-top: 1.2rem;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.espera-larga p {
+	margin: 0;
+	font-size: 0.9rem;
+	color: var(--gris);
+}

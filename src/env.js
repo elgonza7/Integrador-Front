@@ -17,6 +17,7 @@ export const variables = defineEnvVars({
 	FIREBASE_MESSAGING_SENDER_ID: firebase,
 	FIREBASE_APP_ID: firebase,
 	// google adsense (opcionales): sin esto las barras muestran el espacio reservado
+	FIREBASE_APPCHECK_KEY: { public: true, static: true, schema: opcional },
 	ADSENSE_CLIENT: { public: true, static: true, schema: opcional },
 	ADSENSE_SLOT_IZQUIERDA: { public: true, static: true, schema: opcional },
 	ADSENSE_SLOT_DERECHA: { public: true, static: true, schema: opcional },

@@ -8,6 +8,7 @@
 	import { votosHistoricos } from '#lib/servicios/votos.js';
 	import { agruparPorAño, calcularTops } from '#lib/juego/favoritos.js';
 	import Portada from '#lib/componentes/base/Portada.svelte';
+	import { esRetro } from '#lib/juego/constants.js';
 
 	/** @type {'cargando' | 'listo' | 'error'} */
 	let estado = $state('cargando');
@@ -21,7 +22,7 @@
 	async function cargar() {
 		try {
 			const [{ juegos }, historicos] = await Promise.all([obtenerJuegos(), votosHistoricos()]);
-			tops = calcularTops(agruparPorAño(juegos), historicos);
+			tops = calcularTops(agruparPorAño(juegos.filter((j) => !esRetro(j.año))), historicos);
 			estado = 'listo';
 		} catch (e) {
 			console.error(e);

@@ -16,9 +16,9 @@
 	 */
 	let { hardcore, ultima, onElegir } = $props();
 
-	// las 4 plataformas y al final "al azar" (juegos de todas)
+	// las 4 plataformas, "al azar" (juegos de todas) y "retro" (los de antes del 2000)
 	/** @type {{ id: Modo, nombre: string }[]} */
-	const opciones = [...PLATAFORMAS, { id: 'azar', nombre: 'Al azar' }];
+	const opciones = [...PLATAFORMAS, { id: 'azar', nombre: 'Al azar' }, { id: 'retro', nombre: 'Retro' }];
 
 	// online: unirse con el codigo que te pasaron (1v1 o torneo)
 	let codigo = $state('');
@@ -64,6 +64,11 @@
 						<circle cx="17" cy="17" r="2.2" fill="currentColor" />
 						<circle cx="24" cy="24" r="2.2" fill="currentColor" />
 						<circle cx="31" cy="31" r="2.2" fill="currentColor" />
+					{:else if p.id === 'retro'}
+						<!-- cartucho viejo -->
+						<path d="M10 8h28v24l-4 4v4H14v-4l-4-4Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" />
+						<rect x="16" y="13" width="16" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2.5" />
+						<path d="M18 36v4M22 36v4M26 36v4M30 36v4" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
 					{:else}
 						<!-- joystick -->
 						<path

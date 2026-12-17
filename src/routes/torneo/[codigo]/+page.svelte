@@ -6,9 +6,9 @@
 	import '#lib/componentes/estilos/torneo.css';
 	import { onMount } from 'svelte';
 	import { fade, scale } from 'svelte/transition';
-	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
-	import { TorneoOnline, JUEGOS_TORNEO, PLATAFORMAS_TORNEO } from '#lib/juego/torneo.svelte.js';
+	import { codigoDeLaUrl } from '#lib/utilidades/codigoUrl.js';
+	import { TorneoOnline, PLATAFORMAS_TORNEO, RONDAS_TORNEO, SEGUNDOS_TURNO, EMOJIS } from '#lib/juego/torneo.svelte.js';
 	import { MIN_JUGADORES, MAX_JUGADORES } from '#lib/servicios/torneos.js';
 	import { PLATAFORMAS, INTENTOS_NORMAL } from '#lib/juego/constants.js';
 	import { nombrePlataforma } from '#lib/utilidades/formato.js';
@@ -21,18 +21,24 @@
 
 	const torneo = new TorneoOnline();
 	/** @param {string} codigo */
-	const alCrear = (codigo) => goto(`/torneo/${codigo}`, { replaceState: true });
+	// si se abrio directo desde un link, el router a veces todavia no esta listo y goto falla:
+	// en ese caso cambio la direccion a mano (es la misma pagina, no hace falta navegar)
+	const alCrear = (codigo) =>
+		Promise.resolve()
+			.then(() => goto(`/torneo/${codigo}`, { replaceState: true }))
+			.catch(() => history.replaceState(history.state, '', `/torneo/${codigo}`));
 
 	onMount(() => {
-		torneo.iniciar(page.params.codigo?.toUpperCase() ?? '', alCrear);
+		torneo.iniciar(codigoDeLaUrl(), alCrear);
 		return () => torneo.cerrar();
 	});
 
-	const ronda = $derived(torneo.juegoActual);
+	const ronda = $derived(torneo.rondaVista);
 	const ultimoError = $derived.by(() => {
 		if (!ronda || ronda.estado !== 'jugando') return null;
 		return ronda.intentos.filter((a) => a !== ronda.juego.año).at(-1) ?? null;
 	});
+	const jugando = $derived(torneo.pantalla === 'turnos' && torneo.fase !== 'intro' && !!ronda);
 	const link = $derived(`${location.origin}/torneo/${torneo.codigo}`);
 	const nombreHost = $derived(torneo.torneo ? (torneo.torneo.jugadores[torneo.torneo.host]?.nombre ?? '') : '');
 	const gane = $derived(torneo.pantalla === 'final' && torneo.posiciones[0]?.soyYo);
@@ -64,11 +70,11 @@
 	}
 </script>
 
-<div class="app" class:jugando={torneo.pantalla === 'jugando' && !!ronda}>
+<div class="app" class:jugando>
 	<header class="cabecera">
 		<a class="logo" href="/">¿En qué <span>año</span>?</a>
 		<div class="acciones">
-			{#if torneo.pantalla === 'jugando' && torneo.plataformaActual}<span class="badge plataforma">{nombrePlataforma(torneo.plataformaActual)}</span>{/if}
+			{#if torneo.pantalla === 'turnos' && torneo.juegoTurno?.plataforma}<span class="badge plataforma">{nombrePlataforma(torneo.juegoTurno.plataforma)}</span>{/if}
 			<span class="badge">Torneo</span>
 			<a class="btn-texto" href="/">Salir</a>
 		</div>
@@ -154,7 +160,7 @@
 				<p class="ayuda-arranque">
 					{#if torneo.cantidad < MIN_JUGADORES}Faltan {MIN_JUGADORES - torneo.cantidad} para poder empezar.
 					{:else if torneo.elegidas.length < PLATAFORMAS_TORNEO}Elegí {PLATAFORMAS_TORNEO - torneo.elegidas.length} {PLATAFORMAS_TORNEO - torneo.elegidas.length === 1 ? 'plataforma más' : 'plataformas más'} y arrancan.
-					{:else}{JUEGOS_TORNEO} juegos para todos, gana el que más puntos haga.{/if}
+					{:else}{RONDAS_TORNEO} rondas por turnos: cada uno responde su juego y los demás miran. Gana el que más puntos haga.{/if}
 				</p>
 				{#if torneo.error}<p class="error-form" role="alert">{torneo.error}</p>{/if}
 			{:else}
@@ -166,41 +172,64 @@
 				{/if}
 			{/if}
 		</section>
-	{:else if torneo.pantalla === 'jugando' && ronda}
-		<!-- tabla chiquita arriba para ver como van los demas -->
+	{:else if torneo.pantalla === 'turnos' && torneo.turnoMostrado >= 0 && ronda}
+		<!-- tabla chiquita arriba: el que esta jugando resaltado -->
 		<ol class="mini-tabla">
 			{#each torneo.posiciones as p, i (p.uid)}
-				<li class:yo={p.soyYo}>
+				<li class:yo={p.soyYo} class:de-turno={p.uid === torneo.uidTurno}>
 					<span class="pos">{i + 1}</span>
 					<span class="quien">{p.nombre}</span>
 					<span class="pts">{p.puntos}</span>
-					<span class="cuantos">{p.jugados}/{JUEGOS_TORNEO}</span>
 				</li>
 			{/each}
 		</ol>
-		<main class="tablero solo">
-			<section class="centro">
-				{#key ronda.juego.id}
-					<JuegoCard
-						juego={ronda.juego}
-						estado={ronda.estado}
-						puntos={ronda.puntos}
-						fallos={ronda.intentos.filter((a) => a !== ronda.juego.año).length}
-					>
-						<div class="info-ronda">
-							{#if ronda.estado === 'jugando'}
-								<div class="fila-intento">
-									<p class="intento">Juego {torneo.indice + 1} de {JUEGOS_TORNEO} · Intento {ronda.intentos.length + 1} de {INTENTOS_NORMAL}</p>
-									<p class="temporizador" class:urgente={torneo.tiempoRestante !== null && torneo.tiempoRestante <= 3}>⏱ {torneo.tiempoRestante ?? 10}s</p>
-								</div>
-							{/if}
-						</div>
-					</JuegoCard>
-				{/key}
 
-				<div class="estado" aria-live="polite">
-					{#if ronda.estado === 'jugando'}
-						{#if ultimoError !== null}
+		{#if torneo.fase === 'intro'}
+			<!-- "turno de" grande en el medio, despues se achica y se va arriba a la izquierda -->
+			{#key torneo.turnoMostrado}
+				<div class="cartel-turno" class:mio={torneo.esMiTurno}>
+					<small>Ronda {torneo.rondaTurno + 1} de {RONDAS_TORNEO}{#if torneo.juegoTurno?.plataforma} · {nombrePlataforma(torneo.juegoTurno.plataforma)}{/if}</small>
+					<strong>{torneo.esMiTurno ? '¡Te toca!' : `Turno de ${torneo.nombreTurno}`}</strong>
+				</div>
+			{/key}
+		{:else}
+			<div class="fila-turno">
+				<span class="turno-esquina" class:mio={torneo.esMiTurno}>
+					{#if torneo.esMiTurno}<strong>Tu turno</strong>{:else}Turno de <strong>{torneo.nombreTurno}</strong>{/if}
+				</span>
+				{#if torneo.fase === 'jugando'}
+					<span class="temporizador" class:urgente={torneo.tiempoRestante !== null && torneo.tiempoRestante <= 4}>⏱ {torneo.tiempoRestante ?? SEGUNDOS_TURNO}s</span>
+				{/if}
+			</div>
+			<main class="tablero solo">
+				<section class="centro">
+					{#key torneo.turnoMostrado}
+						<div class="aparece-juego">
+							<JuegoCard
+								juego={ronda.juego}
+								estado={ronda.estado}
+								puntos={ronda.puntos}
+								fallos={ronda.intentos.filter((a) => a !== ronda.juego.año).length}
+							>
+								<div class="info-ronda">
+									{#if ronda.estado === 'jugando'}
+										<p class="intento">
+											{torneo.esMiTurno ? 'Intento' : `${torneo.nombreTurno} va por el intento`} {ronda.intentos.length + 1} de {INTENTOS_NORMAL}
+										</p>
+									{/if}
+								</div>
+							</JuegoCard>
+						</div>
+					{/key}
+
+					<div class="estado" aria-live="polite">
+						{#if torneo.fase === 'revelado'}
+							<p class="veredicto" class:ok={ronda.estado === 'acertado'} in:scale={{ start: 0.7, duration: 300 }}>
+								{#if torneo.resultadoTurno && !torneo.resultadoTurno.res}{torneo.nombreTurno} no respondió · era {ronda.juego.año}
+								{:else if ronda.estado === 'acertado'}{torneo.esMiTurno ? '¡Correcto!' : `¡${torneo.nombreTurno} acertó!`} +{ronda.puntos} pts
+								{:else}{torneo.esMiTurno ? 'Uh, no' : `${torneo.nombreTurno} no la sacó`} · era {ronda.juego.año}{/if}
+							</p>
+						{:else if ultimoError !== null}
 							{#key ultimoError}
 								<div class="incorrecto">
 									<span class="cruz" aria-hidden="true">✗</span>
@@ -208,26 +237,34 @@
 									<span class="no-es">no es <strong>{ultimoError}</strong></span>
 								</div>
 							{/key}
+						{:else if !torneo.esMiTurno}
+							<p class="mirando-texto">Mirá cómo responde {torneo.nombreTurno} 👀</p>
 						{/if}
-					{:else}
-						<p class="veredicto" class:ok={ronda.estado === 'acertado'} in:scale={{ start: 0.7, duration: 300 }}>
-							{ronda.estado === 'acertado' ? `¡Correcto! +${ronda.puntos} pts` : `Era ${ronda.juego.año}`}
-						</p>
-						<button class="btn-primario" in:fade={{ delay: 150, duration: 200 }} onclick={() => torneo.siguiente()}>
-							{torneo.indice < JUEGOS_TORNEO ? 'Siguiente →' : 'Ver la tabla →'}{#if torneo.avanceEn !== null}<span class="cuenta"> ({torneo.avanceEn})</span>{/if}
-						</button>
-					{/if}
+					</div>
+				</section>
+			</main>
+			{#key torneo.turnoMostrado}
+				<!-- los que miran ven la linea pero no la pueden tocar -->
+				<div class="linea-turno" class:mirando={!torneo.esMiTurno}>
+					<LineaTemporal {ronda} onElegir={(año) => torneo.elegir(año)} />
 				</div>
-			</section>
-		</main>
-		{#key ronda.juego.id}
-			<LineaTemporal {ronda} onElegir={(año) => torneo.elegir(año)} />
-		{/key}
-	{:else if torneo.pantalla === 'esperando' || torneo.pantalla === 'final'}
-		{@const final = torneo.pantalla === 'final'}
+			{/key}
+		{/if}
+
+		<!-- los emojis que tiran los que miran, suben por el costado -->
+		<div class="emojis-volando" aria-hidden="true">
+			{#each torneo.volando as e (e.id)}<span class:mio={e.mio} style="--x: {e.x}px">{e.emoji}</span>{/each}
+		</div>
+		{#if !torneo.esMiTurno}
+			<div class="barra-emojis" role="group" aria-label="Mandar emojis">
+				{#each EMOJIS as e (e)}
+					<button data-sin-click aria-label="Mandar {e}" onclick={() => torneo.reaccionar(e)}>{e}</button>
+				{/each}
+			</div>
+		{/if}
+	{:else if torneo.pantalla === 'final'}
 		<section class="resultado-torneo" in:fade>
-			{#if final}
-				<p class="etiqueta-online">Torneo terminado</p>
+			<p class="etiqueta-online">Torneo terminado</p>
 				<h2>{gane ? '¡Ganaste el torneo! 🏆' : `Ganó ${torneo.posiciones[0]?.nombre}`}</h2>
 				<!-- podio: el 2do a la izquierda, el 1ro al medio y el 3ro a la derecha -->
 				<div class="podio">
@@ -243,18 +280,12 @@
 						{/if}
 					{/each}
 				</div>
-			{:else}
-				<span class="spinner grande"></span>
-				<h2>¡Terminaste!</h2>
-				<p class="ayuda-arranque">Esperando a que terminen los demás… la tabla se actualiza sola.</p>
-			{/if}
 
 			<ol class="tabla-torneo">
 				{#each torneo.posiciones as p, i (p.uid)}
 					<li class:yo={p.soyYo}>
 						<span class="pos">{i + 1}</span>
 						<span class="quien">{p.nombre}{p.soyYo ? ' (vos)' : ''}</span>
-						{#if p.jugados < JUEGOS_TORNEO}<small class="cuantos">jugando {p.jugados}/{JUEGOS_TORNEO}</small>{/if}
 						<span class="tiempo">{formatearTiempo(p.tiempo)}</span>
 						<span class="pts">{p.puntos} pts</span>
 					</li>
@@ -262,12 +293,8 @@
 			</ol>
 
 			{#if torneo.soyHost}
-				{#if final}
-					<button class="btn-primario" onclick={() => torneo.otroTorneo()}>Jugar otro torneo</button>
-				{:else}
-					<button class="btn-texto" onclick={() => torneo.terminarYa()}>Terminar sin esperar</button>
-				{/if}
-			{:else if final}
+				<button class="btn-primario" onclick={() => torneo.otroTorneo()}>Jugar otro torneo</button>
+			{:else}
 				<p class="ayuda-arranque">Si {nombreHost} arma otro torneo, entrás solo.</p>
 			{/if}
 			{#if torneo.error}<p class="error-form" role="alert">{torneo.error}</p>{/if}

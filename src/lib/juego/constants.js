@@ -1,4 +1,6 @@
 export const AÑO_MIN = 2000;
+// el modo retro va con los juegos de antes del 2000 (desde este año)
+export const AÑO_MIN_RETRO = 1980;
 export const AÑO_MAX = 2026;
 export const JUEGOS_POR_SESION = 4;
 export const AÑOS_EN_LINEA = 5;
@@ -25,9 +27,13 @@ export const PLATAFORMAS = [
 export const IDS_PLATAFORMAS = ['playstation', 'xbox', 'pc', 'nintendo'];
 
 // en el modo de un jugador tambien se puede elegir 'azar': juegos de cualquier plataforma (con su propio ranking)
-/** @typedef {Plataforma | 'azar'} Modo */
+// y 'retro': solo juegos de antes del 2000, de cualquier consola
+/** @typedef {Plataforma | 'azar' | 'retro'} Modo */
 /** @type {Modo[]} */
-export const IDS_MODOS = [...IDS_PLATAFORMAS, 'azar'];
+export const IDS_MODOS = [...IDS_PLATAFORMAS, 'azar', 'retro'];
+
+/** @param {number} año */
+export const esRetro = (año) => año < AÑO_MIN;
 
 // online 1v1: al mejor de 3 rondas, 3 juegos por ronda
 export const JUEGOS_POR_RONDA = 3;

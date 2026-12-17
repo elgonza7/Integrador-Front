@@ -7,7 +7,10 @@ export async function GET() {
 	}
 	try {
 		const juegos = await juegosIgdb();
-		return json({ juegos }, { headers: { 'Cache-Control': 'public, max-age=3600' } });
+		return json({ juegos }, {
+			// s-maxage: vercel la guarda en su cdn 6 horas, asi casi nunca se le pega a igdb
+			headers: { 'Cache-Control': 'public, max-age=3600, s-maxage=21600, stale-while-revalidate=86400' }
+		});
 	} catch (error) {
 		console.error('[IGDB]', error);
 		return json({ error: 'No se pudo consultar IGDB' }, { status: 502 });

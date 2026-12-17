@@ -30,7 +30,7 @@ export async function obtenerJuegos() {
 /** @returns {Promise<Juego[]>} */
 async function juegosDelAdmin() {
 	try {
-		const juegos = await conLimite(listarJuegos());
+		const juegos = await conLimite(listarJuegos({ conCache: true }));
 		return juegos.map((j) => ({ ...j, id: 'admin-' + j.id }));
 	} catch (error) {
 		console.warn('No se pudieron leer los juegos del admin:', error);
@@ -45,7 +45,7 @@ async function juegosDelAdmin() {
  */
 export async function obtenerPistas() {
 	try {
-		const pistas = await conLimite(listarPistas());
+		const pistas = await conLimite(listarPistas({ conCache: true }));
 		// si la coleccion esta vacia (todavia no se subieron) sigo con el respaldo
 		if (Object.keys(pistas).length === 0) throw new Error('No hay pistas en Firestore');
 		guardar('cachePistas', pistas);
@@ -70,7 +70,7 @@ function conLimite(promesa, ms = 4000) {
 }
 
 // si cambio como se arma la lista (años corregidos, repetidos) subo esto y la cache vieja no sirve
-const VERSION_CACHE = 3;
+const VERSION_CACHE = 4;
 
 /** @returns {Promise<{ juegos: Juego[], origen: Origen }>} */
 async function juegosBase() {

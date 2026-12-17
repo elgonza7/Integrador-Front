@@ -1,5 +1,6 @@
 import { collection, doc, getDocs, setDoc, deleteDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase.js';
+import { leerConCache } from './cacheFirestore.js';
 
 /** @typedef {{ capciosa: string, medio: string, regalada: string }} Pistas */
 /** @typedef {Record<number, Pistas>} PistasPorAño */
@@ -8,8 +9,10 @@ import { db } from './firebase.js';
 const coleccion = collection(db, 'pistas');
 
 /** @returns {Promise<PistasPorAño>} */
-export async function listarPistas() {
-	const snap = await getDocs(coleccion);
+/** @param {{ conCache?: boolean }} [opciones] conCache: para el juego (el admin siempre lee lo ultimo) */
+export async function listarPistas({ conCache = false } = {}) {
+	// casi nunca cambian: en el juego se refrescan cada 6 horas (antes eran 27 lecturas por visita)
+	const snap = conCache ? await leerConCache(coleccion, 'pistas', 6 * 60 * 60 * 1000) : await getDocs(coleccion);
 	/** @type {PistasPorAño} */
 	const pistas = {};
 	for (const d of snap.docs) {

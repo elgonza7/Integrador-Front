@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc, updateDoc, onSnapshot, runTransaction, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, onSnapshot, runTransaction, serverTimestamp, arrayUnion, collection, addDoc, query, where, orderBy, Timestamp } from 'firebase/firestore';
 import { db } from './firebase.js';
 import { obtenerUid } from './identidad.js';
 import { LARGO_CODIGO } from './salas.js';
@@ -6,7 +6,9 @@ import { LARGO_CODIGO } from './salas.js';
 /** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
 /** @typedef {import('#lib/juego/online.js').Resultado} Resultado */
 /** @typedef {import('./salas.js').JuegoSala} JuegoSala */
-/** @typedef {{ nombre: string, res: Resultado[] }} Fila */
+/** @typedef {{ t: number, puntos: number, tiempo: number, intentos: number, años: number[] }} ResultadoTurno */
+/** @typedef {{ nombre: string, res: ResultadoTurno[] }} Fila */
+/** @typedef {{ uid: string, t: number, intentos: number[] }} Vivo lo que va respondiendo el del turno (lo ven todos) */
 /**
  * @typedef {{
  *   host: string,
@@ -14,6 +16,9 @@ import { LARGO_CODIGO } from './salas.js';
  *   estado: 'esperando' | 'jugando' | 'terminado',
  *   juegos: JuegoSala[],
  *   jugadores: Record<string, Fila>,
+ *   orden?: string[],
+ *   vivo?: Vivo,
+ *   saltados?: number[],
  *   siguiente?: string
  * }} Torneo
  */
@@ -80,8 +85,11 @@ export const escucharTorneo = (codigo, alCambiar, alFallar) =>
 /** @param {string} codigo @param {Plataforma[]} plataformas */
 export const elegirPlataformasTorneo = (codigo, plataformas) => updateDoc(ref(codigo), { plataformas });
 
-/** el host arranca con los juegos para todos @param {string} codigo @param {JuegoSala[]} juegos */
-export const empezarTorneo = (codigo, juegos) => updateDoc(ref(codigo), { juegos, estado: 'jugando' });
+/**
+ * el host arranca: los juegos (uno por turno) y el orden en que juegan
+ * @param {string} codigo @param {JuegoSala[]} juegos @param {string[]} orden
+ */
+export const empezarTorneo = (codigo, juegos, orden) => updateDoc(ref(codigo), { juegos, orden, estado: 'jugando' });
 
 /** el host lo da por terminado (si alguien se fue y no termina) @param {string} codigo */
 export const cerrarTorneo = (codigo) => updateDoc(ref(codigo), { estado: 'terminado' });
@@ -89,5 +97,39 @@ export const cerrarTorneo = (codigo) => updateDoc(ref(codigo), { estado: 'termin
 /** el host avisa a donde se van todos para jugar otro @param {string} codigo @param {string} nuevo */
 export const avisarSiguiente = (codigo, nuevo) => updateDoc(ref(codigo), { siguiente: nuevo });
 
-/** @param {string} codigo @param {string} uid @param {Fila} fila */
-export const guardarFila = (codigo, uid, fila) => updateDoc(ref(codigo), { [`jugadores.${uid}`]: fila });
+/** cada año que toca el del turno, asi los demas lo ven en vivo @param {string} codigo @param {Vivo} vivo */
+export const marcarVivo = (codigo, vivo) => updateDoc(ref(codigo), { vivo });
+
+/** termino mi turno: mi fila con el resultado nuevo y la ultima jugada @param {string} codigo @param {string} uid @param {Fila} fila @param {Vivo} vivo */
+export const guardarTurno = (codigo, uid, fila, vivo) => updateDoc(ref(codigo), { [`jugadores.${uid}`]: fila, vivo });
+
+/** el del turno no responde (se fue): cualquiera lo salta. arrayUnion asi si lo saltan dos no se repite @param {string} codigo @param {number} t */
+export const saltarTurno = (codigo, t) => updateDoc(ref(codigo), { saltados: arrayUnion(t) });
+
+// ---------- emojis: torneos/{codigo}/reacciones -> { uid, emoji, n, en } ----------
+
+/** @param {string} codigo @param {string} emoji @param {number} n cuantas veces lo toco (hasta 10) */
+export async function mandarReaccion(codigo, emoji, n) {
+	const uid = await obtenerUid();
+	await addDoc(collection(db, 'torneos', codigo, 'reacciones'), { uid, emoji, n, en: serverTimestamp() });
+}
+
+/**
+ * avisa los emojis nuevos que mandan los demas (solo los de ahora, no los viejos)
+ * @param {string} codigo @param {(r: { uid: string, emoji: string, n: number }) => void} alLlegar
+ */
+export function escucharReacciones(codigo, alLlegar) {
+	const desde = Timestamp.fromMillis(Date.now() - 5000);
+	const q = query(collection(db, 'torneos', codigo, 'reacciones'), where('en', '>=', desde), orderBy('en'));
+	return onSnapshot(
+		q,
+		(snap) => {
+			for (const cambio of snap.docChanges()) {
+				if (cambio.type !== 'added') continue;
+				const d = cambio.doc.data();
+				alLlegar({ uid: String(d.uid), emoji: String(d.emoji), n: Number(d.n) || 1 });
+			}
+		},
+		(error) => console.warn('Se cortaron los emojis:', error)
+	);
+}

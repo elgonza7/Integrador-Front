@@ -4,7 +4,7 @@
 	import Portada from './base/Portada.svelte';
 	import FormNombre from './base/FormNombre.svelte';
 	import { formatearTiempo, nombrePlataforma } from '#lib/utilidades/formato.js';
-	import { esMejor } from '#lib/servicios/ranking.js';
+	import { esMejor, TIEMPO_MINIMO } from '#lib/servicios/ranking.js';
 	import { onMount } from 'svelte';
 	import Confetti from './base/Confetti.svelte';
 	import { leer, guardar } from '#lib/utilidades/storage.js';
@@ -53,7 +53,7 @@
 	const ranking = $derived(`${nombrePlataforma(sesion.plataforma)} ${sesion.hardcore ? 'Hardcore' : 'Normal'}`);
 	// si la partida guardada antes era mejor, el ranking se queda con aquella
 	const anteriorMejor = $derived(
-		!!mejorPuntaje && esMejor(mejorPuntaje, { puntos: Math.max(0, puntos), tiempo: Math.max(1000, Math.round(tiempo)) })
+		!!mejorPuntaje && esMejor(mejorPuntaje, { puntos: Math.max(0, puntos), tiempo: Math.max(TIEMPO_MINIMO, Math.round(tiempo)) })
 	);
 </script>
 

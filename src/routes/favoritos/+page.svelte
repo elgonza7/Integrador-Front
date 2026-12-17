@@ -7,6 +7,7 @@
 	import { obtenerJuegos } from '#lib/servicios/api.js';
 	import { obtenerVotos, miVoto, votar, diaActual, horasParaCambio } from '#lib/servicios/votos.js';
 	import { POR_AÑO, agruparPorAño, candidatosDelDia } from '#lib/juego/favoritos.js';
+	import { esRetro } from '#lib/juego/constants.js';
 	import { mezclar } from '#lib/juego/juego.svelte.js';
 	import { sonido } from '#lib/utilidades/sonido.svelte.js';
 	import Portada from '#lib/componentes/base/Portada.svelte';
@@ -67,7 +68,7 @@
 			const { juegos: todos } = await obtenerJuegos();
 			// cada dia salen otros 8 por año, sorteados entre los mas populares de ese año
 			const dia = diaActual();
-			for (const [a, lista] of agruparPorAño(todos)) {
+			for (const [a, lista] of agruparPorAño(todos.filter((j) => !esRetro(j.año)))) {
 				if (lista.length >= POR_AÑO) porAño.set(a, candidatosDelDia(lista, a, dia));
 			}
 			// del 2000 para adelante

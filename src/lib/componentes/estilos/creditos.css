@@ -46,3 +46,16 @@
 	margin-top: 1.8rem;
 	font-weight: 600;
 }
+
+.privacidad {
+	text-align: left;
+}
+
+.privacidad h2 {
+	margin-top: 1.3rem;
+}
+
+.privacidad p {
+	margin: 0.3rem 0 0;
+	line-height: 1.55;
+}

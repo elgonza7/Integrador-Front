@@ -19,9 +19,9 @@ export const horasParaCambio = () => Math.ceil(((diaActual() + 1) * DIA_MS + COR
 /** @param {number} año */
 const refAño = (año) => doc(db, 'votos', String(año));
 /** @param {number} año */
-const refDia = (año) => doc(db, 'votos', String(año), 'dias', String(diaActual()));
+const refDia = (año, dia = diaActual()) => doc(db, 'votos', String(año), 'dias', String(dia));
 /** @param {number} año @param {string} uid */
-const refVotante = (año, uid) => doc(db, 'votos', String(año), 'votantes', `${diaActual()}_${uid}`);
+const refVotante = (año, uid, dia = diaActual()) => doc(db, 'votos', String(año), 'votantes', `${dia}_${uid}`);
 
 /**
  * los votos de hoy de ese año
@@ -60,11 +60,26 @@ export async function miVoto(año) {
  */
 export async function votar(año, juego) {
 	const uid = await obtenerUid();
+	const hoy = diaActual();
+	// el dia sale del reloj del celu. si esta mal (o justo es medianoche) firestore lo rechaza
+	// porque usa la hora de google: pruebo con el dia de al lado antes de dar error
+	for (const dia of [hoy, hoy + 1, hoy - 1]) {
+		try {
+			return await votarEnDia(año, juego, uid, dia);
+		} catch (error) {
+			if (/** @type {{ code?: string }} */ (error).code !== 'permission-denied' || dia === hoy - 1) throw error;
+		}
+	}
+	throw new Error('No se pudo votar');
+}
+
+/** @param {number} año @param {string} juego @param {string} uid @param {number} dia */
+function votarEnDia(año, juego, uid, dia) {
 	return runTransaction(db, async (t) => {
-		const yo = await t.get(refVotante(año, uid));
+		const yo = await t.get(refVotante(año, uid, dia));
 		if (yo.exists()) return /** @type {string} */ (yo.data().juego);
-		t.set(refVotante(año, uid), { juego });
-		t.set(refDia(año), { conteo: { [juego]: increment(1) } }, { merge: true });
+		t.set(refVotante(año, uid, dia), { juego });
+		t.set(refDia(año, dia), { conteo: { [juego]: increment(1) } }, { merge: true });
 		t.set(refAño(año), { conteo: { [juego]: increment(1) } }, { merge: true });
 		return juego;
 	});

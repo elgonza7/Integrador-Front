@@ -1,5 +1,5 @@
 import { IGDB_CLIENT_ID, IGDB_CLIENT_SECRET } from '$app/env/private';
-import { AÑO_MIN, AÑO_MAX, IDS_PLATAFORMAS } from '#lib/juego/constants.js';
+import { AÑO_MIN, AÑO_MAX, AÑO_MIN_RETRO, IDS_PLATAFORMAS } from '#lib/juego/constants.js';
 
 /** @typedef {import('#lib/servicios/api.js').Juego} Juego */
 /** @typedef {{ id: number, name?: string, first_release_date?: number, cover?: { image_id?: string }, platforms?: number[], total_rating_count?: number, genres?: { name?: string }[], themes?: { name?: string }[] }} JuegoIgdb */
@@ -77,6 +77,10 @@ const IDS_IGDB = {
 	nintendo: [21, 5, 41, 130, 24, 20, 37] // gamecube, wii, wii u, switch, game boy advance, ds, 3ds
 };
 
+// las consolas viejas para el modo retro (juegos de 1980 a 1999)
+// nes, snes, n64, game boy, gbc, ps1, mega drive, master system, saturn, dreamcast, arcade, dos, pc, atari 2600
+const IDS_RETRO = [18, 19, 4, 33, 22, 7, 29, 64, 32, 23, 52, 13, 6, 59];
+
 export const configurado = Boolean(IGDB_CLIENT_ID && IGDB_CLIENT_SECRET);
 
 /** @type {{ valor: string, vence: number } | null} */
@@ -103,22 +107,24 @@ async function obtenerToken() {
 	return token.valor;
 }
 
-/** @param {Plataforma} plataforma */
+/** @param {Plataforma | 'retro'} plataforma */
 function consulta(plataforma) {
-	const desde = Date.UTC(AÑO_MIN, 0, 1) / 1000;
-	const hasta = Math.min(Date.now(), Date.UTC(AÑO_MAX + 1, 0, 1)) / 1000;
+	const retro = plataforma === 'retro';
+	const desde = Date.UTC(retro ? AÑO_MIN_RETRO : AÑO_MIN, 0, 1) / 1000;
+	const hasta = retro ? Date.UTC(AÑO_MIN, 0, 1) / 1000 : Math.min(Date.now(), Date.UTC(AÑO_MAX + 1, 0, 1)) / 1000;
+	const ids = retro ? IDS_RETRO : IDS_IGDB[plataforma];
 	// los 500 juegos mas votados de esa plataforma desde el 2000 hasta hoy, sin remasters ni dlcs
 	return `
 		fields name, first_release_date, cover.image_id, platforms, genres.name, themes.name, total_rating_count;
 		where first_release_date >= ${desde} & first_release_date < ${Math.floor(hasta)}
 			& cover != null & version_parent = null & parent_game = null
-			& total_rating_count >= 50 & platforms = (${IDS_IGDB[plataforma].join(',')});
+			& total_rating_count >= 50 & platforms = (${ids.join(',')});
 		sort total_rating_count desc;
 		limit 500;
 	`;
 }
 
-/** @param {Plataforma} plataforma @param {boolean} reintentar @returns {Promise<Juego[]>} */
+/** @param {Plataforma | 'retro'} plataforma @param {boolean} reintentar @returns {Promise<Juego[]>} */
 async function pedirJuegos(plataforma, reintentar = true) {
 	const respuesta = await fetch(URL_JUEGOS, {
 		method: 'POST',
@@ -150,10 +156,12 @@ function normalizar(juego) {
 	// la fecha viene en segundos y en UTC, con la hora de aca el 1 de enero quedaria en el año anterior
 	if (SACADOS.has(juego.name.toLowerCase())) return null;
 	const año = AÑOS_CORREGIDOS[juego.name.toLowerCase()] ?? new Date(juego.first_release_date * 1000).getUTCFullYear();
-	if (año < AÑO_MIN || año > AÑO_MAX) return null;
+	if (año < AÑO_MIN_RETRO || año > AÑO_MAX) return null;
+	// los retro no van a ninguna plataforma (solo salen en el modo retro)
+	const retro = año < AÑO_MIN;
 	// en que plataformas salio, de las 4 que usa el juego
-	const plataformas = IDS_PLATAFORMAS.filter((p) => juego.platforms?.some((id) => IDS_IGDB[p].includes(id)));
-	if (plataformas.length === 0) return null;
+	const plataformas = retro ? [] : IDS_PLATAFORMAS.filter((p) => juego.platforms?.some((id) => IDS_IGDB[p].includes(id)));
+	if (!retro && plataformas.length === 0) return null;
 	return { id: juego.id, nombre: juego.name, imagen: `${URL_IMAGEN}/${imageId}.jpg`, año, plataformas, generos: generos(juego), popularidad: juego.total_rating_count ?? 0 };
 }
 
@@ -176,7 +184,8 @@ export async function juegosIgdb() {
 	// una consulta por plataforma (asi xbox no se queda sin juegos) y junto todo sin repetir
 	/** @type {Map<number | string, Juego>} */
 	const todos = new Map();
-	for (const plataforma of IDS_PLATAFORMAS) {
+	// y una mas para los retro
+	for (const plataforma of [...IDS_PLATAFORMAS, /** @type {const} */ ('retro')]) {
 		for (const juego of await pedirJuegos(plataforma)) {
 			// si el mismo nombre aparece dos veces me quedo con el mas viejo
 			const clave = juego.nombre.toLowerCase();

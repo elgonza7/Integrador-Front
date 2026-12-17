@@ -32,7 +32,7 @@
 .elegir-plataforma .opciones {
 	width: 100%;
 	display: grid;
-	grid-template-columns: repeat(5, minmax(0, 1fr));
+	grid-template-columns: repeat(6, minmax(0, 1fr));
 	gap: 0.6rem;
 }
 
@@ -89,10 +89,7 @@
 		gap: 0.6rem;
 		justify-content: center;
 	}
-	.opcion-plataforma.azar {
-		grid-column: 1 / -1;
-		justify-content: center;
-	}
+	/* al azar y retro van juntos en la ultima fila */
 	.opcion-plataforma .etiqueta-ultima {
 		margin-left: auto;
 	}

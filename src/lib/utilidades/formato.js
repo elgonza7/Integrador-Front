@@ -13,4 +13,4 @@ export function formatearTiempo(ms) {
 }
 
 /** @param {import('#lib/juego/constants.js').Modo} id */
-export const nombrePlataforma = (id) => (id === 'azar' ? 'Al azar' : (PLATAFORMAS.find((p) => p.id === id)?.nombre ?? id));
+export const nombrePlataforma = (id) => (id === 'azar' ? 'Al azar' : id === 'retro' ? 'Retro' : (PLATAFORMAS.find((p) => p.id === id)?.nombre ?? id));

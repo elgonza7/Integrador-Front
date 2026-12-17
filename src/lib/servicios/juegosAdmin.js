@@ -1,5 +1,6 @@
 import { collection, doc, getDocs, addDoc, setDoc, deleteDoc, query, orderBy } from 'firebase/firestore';
 import { db } from './firebase.js';
+import { leerConCache } from './cacheFirestore.js';
 import { IDS_PLATAFORMAS } from '#lib/juego/constants.js';
 
 /** @typedef {import('#lib/juego/constants.js').Plataforma} Plataforma */
@@ -9,9 +10,14 @@ import { IDS_PLATAFORMAS } from '#lib/juego/constants.js';
 // los juegos que carga el admin, la imagen va adentro del documento en base64
 const coleccion = collection(db, 'juegos');
 
-/** @returns {Promise<JuegoGuardado[]>} */
-export async function listarJuegos() {
-	const snap = await getDocs(query(coleccion, orderBy('nombre')));
+/**
+ * @param {{ conCache?: boolean }} [opciones] conCache: para el juego (el admin siempre lee lo ultimo)
+ * @returns {Promise<JuegoGuardado[]>}
+ */
+export async function listarJuegos({ conCache = false } = {}) {
+	const consulta = query(coleccion, orderBy('nombre'));
+	// traen la imagen adentro: bajarlos en cada visita gasta mucho, se refrescan cada 6 horas
+	const snap = conCache ? await leerConCache(consulta, 'juegosAdmin', 6 * 60 * 60 * 1000) : await getDocs(consulta);
 	return snap.docs.map((d) => {
 		const datos = d.data();
 		// los juegos cargados antes de las plataformas no tienen el campo: valen para las 3

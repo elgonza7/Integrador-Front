@@ -44,7 +44,7 @@
 
 <div class="leaderboard">
 	<Tabs
-		opciones={[...PLATAFORMAS.map((p) => ({ valor: p.id, texto: p.nombre })), { valor: 'azar', texto: 'Al azar' }]}
+		opciones={[...PLATAFORMAS.map((p) => ({ valor: p.id, texto: p.nombre })), { valor: 'azar', texto: 'Al azar' }, { valor: 'retro', texto: 'Retro' }]}
 		actual={plataforma}
 		onCambiar={(valor) => (plataforma = /** @type {Plataforma} */ (valor))}
 	/>

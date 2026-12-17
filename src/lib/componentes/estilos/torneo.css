@@ -256,3 +256,243 @@
 	opacity: 0.7;
 	font-size: 0.8em;
 }
+
+/* ---------- torneo por turnos ---------- */
+
+/* el que esta jugando ahora, resaltado en la tabla */
+.mini-tabla li.de-turno {
+	background: var(--naranja);
+	border-color: var(--naranja);
+	color: #fff;
+}
+
+.mini-tabla li.de-turno .pos {
+	color: #fff;
+}
+
+/* "turno de" grande en el medio que despues se va arriba a la izquierda */
+.cartel-turno {
+	position: fixed;
+	z-index: 30;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 1.2rem 2rem;
+	border-radius: 24px;
+	background: var(--superficie);
+	border: 2px solid var(--naranja);
+	box-shadow: var(--sombra-modal);
+	white-space: nowrap;
+	transform-origin: top left;
+	animation: turno-al-costado 2.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+
+.cartel-turno strong {
+	font-size: clamp(1.8rem, 7vw, 3rem);
+	font-weight: 800;
+	letter-spacing: -0.02em;
+}
+
+.cartel-turno.mio strong {
+	color: var(--naranja);
+}
+
+.cartel-turno small {
+	color: var(--gris);
+	font-weight: 600;
+}
+
+@keyframes turno-al-costado {
+	0% {
+		top: 45%;
+		left: 50%;
+		translate: -50% -50%;
+		scale: 0.5;
+		opacity: 0;
+	}
+	15% {
+		scale: 1.08;
+		opacity: 1;
+	}
+	22%,
+	62% {
+		top: 45%;
+		left: 50%;
+		translate: -50% -50%;
+		scale: 1;
+		opacity: 1;
+	}
+	100% {
+		top: 7.2rem;
+		left: max(1rem, calc((100vw - 1080px) / 2 + 1rem));
+		translate: 0 0;
+		scale: 0.4;
+		opacity: 0;
+	}
+}
+
+/* el cartelito que queda en la esquina mientras juega */
+.fila-turno {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	width: 100%;
+	max-width: 1080px;
+	margin: 0 auto;
+	padding: 0 0.25rem;
+}
+
+.turno-esquina {
+	padding: 0.3rem 0.8rem;
+	border-radius: 999px;
+	border: 1.5px solid var(--naranja);
+	background: var(--superficie);
+	font-size: 0.9rem;
+	animation: aparece-esquina 0.3s ease both;
+}
+
+.turno-esquina.mio {
+	background: var(--naranja);
+	color: #fff;
+}
+
+@keyframes aparece-esquina {
+	from {
+		opacity: 0;
+		scale: 0.8;
+	}
+}
+
+/* el juego entra con un saltito */
+.aparece-juego {
+	display: contents;
+}
+
+.aparece-juego > * {
+	animation: entra-juego 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes entra-juego {
+	from {
+		opacity: 0;
+		transform: translateY(24px) scale(0.92);
+	}
+}
+
+/* los que miran no pueden tocar la linea */
+.linea-turno.mirando {
+	pointer-events: none;
+}
+
+.mirando-texto {
+	margin: 0.4rem 0 0;
+	color: var(--gris);
+	font-weight: 600;
+}
+
+/* ---------- emojis ---------- */
+.emojis-volando {
+	position: fixed;
+	right: 1rem;
+	bottom: 5.5rem;
+	width: 90px;
+	height: 0;
+	z-index: 25;
+	pointer-events: none;
+}
+
+.emojis-volando span {
+	position: absolute;
+	bottom: 0;
+	right: var(--x);
+	font-size: 2rem;
+	animation: sube-emoji 2.4s ease-out both;
+}
+
+.emojis-volando span.mio {
+	font-size: 2.3rem;
+}
+
+@keyframes sube-emoji {
+	0% {
+		transform: translateY(0) scale(0.4);
+		opacity: 0;
+	}
+	12% {
+		transform: translateY(-30px) scale(1.15);
+		opacity: 1;
+	}
+	50% {
+		transform: translate(-14px, -160px) scale(1);
+	}
+	100% {
+		transform: translate(8px, -320px) scale(0.9);
+		opacity: 0;
+	}
+}
+
+.barra-emojis {
+	position: fixed;
+	right: 1rem;
+	bottom: 1rem;
+	z-index: 26;
+	display: flex;
+	gap: 0.3rem;
+	padding: 0.35rem;
+	border-radius: 999px;
+	background: var(--superficie);
+	border: 1.5px solid var(--linea);
+	box-shadow: var(--sombra-modal);
+}
+
+.barra-emojis button {
+	border: 0;
+	background: transparent;
+	font-size: 1.5rem;
+	line-height: 1;
+	width: 2.6rem;
+	height: 2.6rem;
+	border-radius: 50%;
+	cursor: pointer;
+	transition: transform 0.1s;
+}
+
+.barra-emojis button:hover {
+	background: var(--superficie-2);
+}
+
+.barra-emojis button:active {
+	transform: scale(1.35);
+}
+
+/* en el celu la barra va parada en el borde derecho, asi no tapa la linea de años */
+@media (max-width: 720px) {
+	.barra-emojis {
+		flex-direction: column;
+		right: 0.4rem;
+		bottom: 7rem;
+		border-radius: 22px;
+	}
+	.barra-emojis button {
+		width: 2.3rem;
+		height: 2.3rem;
+		font-size: 1.3rem;
+	}
+	.emojis-volando {
+		right: 3.2rem;
+		bottom: 9rem;
+	}
+	.cartel-turno {
+		padding: 1rem 1.4rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.cartel-turno,
+	.emojis-volando span,
+	.aparece-juego > * {
+		animation-duration: 0.01s;
+	}
+}

@@ -1,4 +1,5 @@
 import { leer, guardar, borrarTodo } from '#lib/utilidades/storage.js';
+import { precargarImagenes } from '#lib/utilidades/precarga.js';
 import { obtenerJuegos, obtenerPistas } from '#lib/servicios/api.js';
 import { pistasExtra } from '#lib/datos/ayudas.js';
 import { guardarPuntaje, renombrarEnRankings, TIEMPO_MINIMO } from '#lib/servicios/ranking.js';
@@ -201,6 +202,7 @@ class EstadoJuego {
 		const descartar = enCurso && origen !== 'respaldo' && usaRespaldo(guardada);
 		// solo retomo una partida a medio jugar. si ya habia terminado, arranca en el inicio
 		this.sesion = enCurso && !descartar ? guardada : null;
+		precargarImagenes(this.sesion?.rondas.map((r) => r.juego.imagen) ?? []);
 		this.cargando = false;
 		this.#persistir();
 		this.#marcarInicio();
@@ -221,6 +223,7 @@ class EstadoJuego {
 	empezar(plataforma) {
 		this.#detenerTemporizador();
 		this.sesion = this.#crearSesion(plataforma);
+		precargarImagenes(this.sesion.rondas.map((r) => r.juego.imagen));
 		this.estadoGuardado = 'nada';
 		this.mejorPuntaje = null;
 		guardar('plataforma', plataforma);

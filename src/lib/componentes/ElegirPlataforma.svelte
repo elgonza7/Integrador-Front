@@ -134,6 +134,13 @@
 				<a class="btn-secundario crear" href="/favoritos/tops">Ver tops</a>
 			</div>
 		</li>
+		<li class="fila-modo" style="--i: 8">
+			<strong class="nombre-modo">Minijuegos</strong>
+			<div class="acciones-modo">
+				<a class="btn-primario crear" href="/cual-primero">¿Cuál salió primero?</a>
+				<a class="btn-secundario crear" href="/linea-de-tiempo">Línea de tiempo</a>
+			</div>
+		</li>
 	</ul>
 	{#if errorCodigo}<p class="error-form" role="alert">{errorCodigo}</p>{/if}
 </section>

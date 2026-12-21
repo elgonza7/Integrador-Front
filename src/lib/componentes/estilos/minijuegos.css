@@ -1,0 +1,155 @@
+/* cual salio primero y linea de tiempo */
+.minijuego {
+	max-width: 760px;
+	margin: 0 auto;
+	padding: 1rem;
+	text-align: center;
+}
+
+.minijuego h1 {
+	margin: 0.5rem 0 0.25rem;
+	font-size: clamp(1.5rem, 5vw, 2.2rem);
+}
+
+.minijuego .marcador {
+	color: var(--gris);
+	margin: 0 0 1rem;
+}
+
+.minijuego .marcador strong {
+	color: var(--naranja);
+}
+
+.ayuda-minijuego {
+	color: var(--gris);
+	margin: 1rem 0;
+}
+
+.minijuego .carta {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	padding: 0.5rem;
+	border: 3px solid transparent;
+	border-radius: calc(var(--radio) + 4px);
+	background: var(--superficie-2);
+	color: var(--texto);
+	font: inherit;
+	cursor: pointer;
+	transition: transform 0.15s ease, border-color 0.2s ease;
+}
+
+.minijuego .carta:hover:not(:disabled) {
+	transform: translateY(-4px);
+	border-color: var(--naranja);
+}
+
+.minijuego .carta:disabled {
+	cursor: default;
+}
+
+.minijuego .carta.bien {
+	border-color: var(--verde);
+	background: var(--verde-claro);
+}
+
+.minijuego .carta.mal {
+	border-color: var(--rojo);
+	background: var(--rojo-claro);
+	animation: sacudir 0.35s ease;
+}
+
+.minijuego .carta .nombre {
+	font-weight: 700;
+	font-size: 0.95rem;
+	line-height: 1.2;
+	min-height: 2.4em;
+}
+
+.minijuego .carta .año {
+	font-size: 1.4rem;
+	font-weight: 800;
+	color: var(--gris);
+}
+
+.minijuego .carta .año.visible {
+	color: var(--naranja);
+	animation: aparecer 0.3s ease;
+}
+
+/* cual salio primero: dos cartas y un vs en el medio */
+.duelo {
+	display: grid;
+	grid-template-columns: 1fr auto 1fr;
+	align-items: center;
+	gap: 1rem;
+}
+
+.duelo .vs {
+	font-weight: 800;
+	font-size: 1.4rem;
+	color: var(--naranja);
+}
+
+/* linea de tiempo: 4 cartas */
+.grilla-linea {
+	display: grid;
+	grid-template-columns: repeat(4, 1fr);
+	gap: 0.75rem;
+}
+
+.grilla-linea .carta .año {
+	font-size: 1rem;
+}
+
+.carta .numero {
+	position: absolute;
+	top: -0.6rem;
+	left: -0.6rem;
+	z-index: 2;
+	width: 2.2rem;
+	height: 2.2rem;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	background: var(--naranja);
+	color: #fff;
+	font-weight: 800;
+	box-shadow: var(--sombra);
+	animation: aparecer 0.2s ease;
+}
+
+.acciones-minijuego,
+.fin-minijuego {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.75rem;
+	margin-top: 1.25rem;
+}
+
+.fin-minijuego p {
+	width: 100%;
+	font-size: 1.2rem;
+	font-weight: 700;
+	margin: 0;
+}
+
+@keyframes sacudir {
+	25% { transform: translateX(-6px); }
+	75% { transform: translateX(6px); }
+}
+
+@media (max-width: 720px) {
+	.duelo {
+		gap: 0.5rem;
+	}
+	.grilla-linea {
+		grid-template-columns: repeat(2, 1fr);
+		gap: 1rem;
+	}
+	.minijuego .carta .nombre {
+		font-size: 0.85rem;
+	}
+}
